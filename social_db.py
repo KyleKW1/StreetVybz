@@ -7,7 +7,9 @@ Swipes and the blind Q&A columns are from the dating-app era and no longer used.
 Uses the shared connection pool from database.py.
 """
 
+import functools
 import json
+import time
 from datetime import datetime, timedelta
 
 import streamlit as st
@@ -149,29 +151,41 @@ _NOT_REPORTED = ("(SELECT COUNT(DISTINCT rp.reporter_id) FROM reports rp "
 
 # ─── PLUMBING ─────────────────────────────────────────────────────────────────
 
-def new_run():
-    """Start of a full app run: forget the per-run memo (see _memo)."""
-    try:
-        st.session_state["_run_memo"] = {}
-    except Exception:
-        pass
+# Reads are reused for this many seconds, across reruns in one browser session.
+# Every write from this session clears them at once (see _forget). Other people's
+# writes can take up to this long to show, e.g. a new link request on the Links badge.
+_MEMO_TTL = 20
 
 
-def _memo(key, fn):
-    """Reuse a read within one app run — the nav bar, the page and main() all
-    ask for the same profile and matches. Any write clears it."""
+def _memo(key, fn, ttl=_MEMO_TTL):
+    """Reuse a read across reruns. Each page switch is a full rerun, so without this
+    the same profile, matches and requests are fetched again on every tab tap."""
     try:
-        memo = st.session_state.setdefault("_run_memo", {})
+        memo = st.session_state.setdefault("_memo", {})
     except Exception:
         return fn()
-    if key not in memo:
-        memo[key] = fn()
-    return memo[key]
+    now = time.time()
+    hit = memo.get(key)
+    if hit and now - hit[0] < ttl:
+        return hit[1]
+    value = fn()
+    memo[key] = (now, value)
+    return value
+
+
+def _cached(name):
+    """Cache a read keyed by its user id (and any extra arguments)."""
+    def wrap(fn):
+        @functools.wraps(fn)
+        def inner(user_id, *args):
+            return _memo((name, user_id, args), lambda: fn(user_id, *args))
+        return inner
+    return wrap
 
 
 def _forget():
     try:
-        st.session_state["_run_memo"] = {}
+        st.session_state["_memo"] = {}
     except Exception:
         pass
 
@@ -306,6 +320,7 @@ def save_profile(user_id: int, fields: dict) -> bool:
 
 # ─── DISCOVER ────────────────────────────────────────────────────────────────
 
+@_cached("pool")
 def load_candidate_pool(user_id: int, limit: int = 500) -> list:
     """Visible profiles this user has no block with (the grid shows everyone who fits)."""
     rows = _fetchall(
@@ -501,6 +516,7 @@ def get_match(match_id: int, user_id: int) -> dict | None:
     return match_view(row, user_id) if row else None
 
 
+@_cached("has_match")
 def has_match(user_id: int) -> bool:
     return bool(_fetchone("SELECT 1 AS x FROM matches WHERE user_a = %s OR user_b = %s LIMIT 1",
                           (user_id, user_id)))
@@ -674,6 +690,7 @@ def count_incoming_requests(user_id: int) -> int:
     return len(load_incoming_requests(user_id) or [])
 
 
+@_cached("outgoing")
 def load_outgoing_requests(user_id: int) -> list:
     """Requests I've sent that haven't become links (ignored ones still read as waiting)."""
     return _fetchall(
@@ -725,6 +742,7 @@ def my_post(user_id: int) -> dict | None:
                      (user_id, tonight()))
 
 
+@_cached("posts")
 def load_posts(user_id: int) -> list:
     """Tonight's posts from other visible people I have no block with (newest first).
     The page filters these down to people who fit, like the grid."""

@@ -52,6 +52,11 @@ def _nav(uid: int) -> str:
     unlocked = is_unlocked(uid)
     labels = {"discover": "Discover", "matches": "Links", "tonight": "Tonight", "me": "Me"}
 
+    def _label(tab: str) -> str:
+        if tab == "tonight" and not unlocked:
+            return "🔒 Tonight"
+        return labels[tab]
+
     current = st.session_state.get("tab", "discover")
     if current not in TABS:
         current = "discover"
@@ -66,10 +71,8 @@ def _nav(uid: int) -> str:
         extra += ('div.st-key-nav button:nth-child(2) p::after { content:"%d"; display:inline-block; margin-left:6px;'
                   ' min-width:18px; padding:0 5px; border-radius:99px; background:var(--sodium); color:#000;'
                   ' font-size:12px; line-height:18px; font-weight:700; }' % int(todo))
-    if not unlocked:
-        extra += "div.st-key-nav button:nth-child(3) p { filter:blur(3.5px); }"
     st.html(f'<div style="margin:2px 0 12px;">{wordmark()}</div>' + (f"<style>{extra}</style>" if extra else ""))
-    st.segmented_control("Navigate", TABS, format_func=labels.get, key="nav", on_change=_on_nav,
+    st.segmented_control("Navigate", TABS, format_func=_label, key="nav", on_change=_on_nav,
                          label_visibility="collapsed", required=True, width="stretch")
     st.html("<div style='height:4px'></div>")
     return current
@@ -125,7 +128,7 @@ def _login_page():
   <div class="hd-sub" style="font-size:18px; color:var(--ink); margin-top:18px; max-width:30ch;">
     Link up with people nearby who want what you want.
   </div>
-  <div class="hd-note" style="margin-top:8px;">18+ only. Not a dating app.</div>
+  <div class="hd-note" style="margin-top:8px;">18+ only. Meet up for a night out.</div>
 </div>
 """)
     _, c, _ = st.columns([1, 2, 1])
@@ -306,7 +309,6 @@ def _ensure_password_resets_table():
 
 
 def main():
-    social_db.new_run()
     _bootstrap_db()
 
     from auth import restore_session, flush_session_cookie

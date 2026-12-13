@@ -33,11 +33,11 @@ header[data-testid="stHeader"] :is(button, a, [role="button"], [data-testid="stM
 .hd-num { font-variant-numeric: tabular-nums; }
 
 /* ── Wordmark: "hidden" with the tint band across it ─────────── */
-.hd-brand { position:relative; display:inline-block; font-family:var(--font); font-weight:800;
+.hd-brand { display:inline-flex; align-items:flex-start; font-family:var(--font); font-weight:800;
   font-stretch:125%; font-size:30px; letter-spacing:-0.02em; line-height:1; color:var(--ink); padding:2px 0; }
-/* A strip of sodium-tinted glass: over black it vanishes, over the letters it turns them amber and soft */
-.hd-brand::after { content:""; position:absolute; left:0; right:0; top:42%; height:26%;
-  -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); background:var(--sodium); mix-blend-mode:multiply; }
+/* A small sodium dot after the word: the one warm mark in the logo */
+.hd-brand::after { content:""; width:.22em; height:.22em; margin-left:.12em; margin-top:.08em;
+  border-radius:50%; background:var(--sodium); flex:none; }
 .hd-brand.xl { font-size:64px; }
 
 /* ── Type ─────────────────────────────────────────────────────── */
