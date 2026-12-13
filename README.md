@@ -1,15 +1,21 @@
 # Hidden
 
-Hidden is a Streamlit app for arranging link-ups: adults meeting up for a night
-out. It has four tabs:
+Hidden is an adults-only (18+) app for meeting up for a night out. You say
+what you're looking for, see who's nearby and up for it, and link only when
+you both say yes. Chat opens after a link is accepted. You can end a link,
+block, or report someone at any time.
+
+It has four tabs:
 
 - **Discover:** a grid of people and "tonight" posts.
 - **Links:** requests, chats, and reports.
 - **Tonight:** nightlife spots, unlocked after your first link.
 - **Me:** profile, quiz results, and settings.
 
-Everyone must be 18 or older. The age check runs at sign-up and again at
-profile setup (`app.py`, `Pages/profile_form.py`, `matching.MIN_AGE`).
+Age is checked in the UI at sign-up and profile setup, and again on the server
+before any link, request, or chat message (`social_db.is_adult_user`). Birthdate
+is fixed once set. Profiles with three or more unreviewed reports from different
+people are hidden until an admin reviews them (`social_db.REPORTS_TO_HIDE`).
 
 ## Project layout
 

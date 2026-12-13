@@ -73,8 +73,8 @@ _PREVIEW_SAFETY = """
 
 SLIDES = [
     ("", "Welcome to Hidden",
-     "Link up with people nearby who want what you want. Not a dating app. Everyone stays behind the tint "
-     "until you both say yes.",
+     "Adults only (18+). Meet up for a night out with people nearby who want the same thing. "
+     "Nothing happens unless you both say yes, and everyone stays behind the tint until then.",
      _PREVIEW_WELCOME),
     ("", "Say what you're on",
      "Tonight only, regular or either. Who you're into, whether you can host, how you roll with weed, "

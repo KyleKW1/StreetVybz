@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 import streamlit as st
 
 from database import create_connection
+from matching import is_adult
 
 PROFILE_FIELDS = (
     "birthdate", "gender", "show_me", "intent", "bio", "weed", "drink", "party",
@@ -138,6 +139,12 @@ _MIGRATIONS = [
 
 # SQL fragment: this user id isn't banned
 _NOT_BANNED = "NOT EXISTS (SELECT 1 FROM bans bn WHERE bn.user_id = {})"
+
+# A profile is hidden from Discover and Tonight once this many different people
+# have reported it and no admin has reviewed the reports yet.
+REPORTS_TO_HIDE = 3
+_NOT_REPORTED = ("(SELECT COUNT(DISTINCT rp.reporter_id) FROM reports rp "
+                 "WHERE rp.reported_id = {} AND rp.reviewed_at IS NULL) < " + str(REPORTS_TO_HIDE))
 
 
 # ─── PLUMBING ─────────────────────────────────────────────────────────────────
@@ -270,8 +277,21 @@ def profile_complete(profile: dict | None) -> bool:
                                  for f in REQUIRED_FIELDS)
 
 
+def is_adult_user(user_id: int) -> bool:
+    """Server-side age check. The UI checks too, but this is what links and chat rely on."""
+    row = _fetchone("SELECT birthdate FROM profiles WHERE user_id = %s", (user_id,)) or {}
+    return is_adult(row.get("birthdate"))
+
+
 def save_profile(user_id: int, fields: dict) -> bool:
     fields = {k: v for k, v in fields.items() if k in PROFILE_FIELDS}
+    if "birthdate" in fields:
+        # Birthdate is set once and never changes. A new one must be 18+.
+        existing = _fetchone("SELECT birthdate FROM profiles WHERE user_id = %s", (user_id,)) or {}
+        if existing.get("birthdate"):
+            del fields["birthdate"]
+        elif not is_adult(fields["birthdate"]):
+            return False
     if not fields:
         return True
     cols = ", ".join(fields)
@@ -298,6 +318,7 @@ def load_candidate_pool(user_id: int, limit: int = 500) -> list:
                              WHERE (b.blocker_id = %s AND b.blocked_id = p.user_id)
                                 OR (b.blocker_id = p.user_id AND b.blocked_id = %s))
              AND """ + _NOT_BANNED.format("p.user_id") + """
+             AND """ + _NOT_REPORTED.format("p.user_id") + """
            ORDER BY p.updated_at DESC
            LIMIT %s""",
         (user_id, user_id, user_id, limit),
@@ -553,6 +574,8 @@ def send_link_request(user_id: int, target_id: int, note: str, post_id: int | No
         return "error", None
     if _blocked_either_way(user_id, target_id) or is_banned(user_id):
         return "blocked", None
+    if not (is_adult_user(user_id) and is_adult_user(target_id)):
+        return "error", None
     sent_today = _fetchone(
         """SELECT COUNT(*) AS n FROM link_requests
            WHERE sender_id = %s AND created_at >= NOW() - INTERVAL 1 DAY""", (user_id,)) or {}
@@ -601,11 +624,14 @@ def accept_link_request(user_id: int, request_id: int) -> int | None:
     """Accept a request sent to me. Returns the link (match) id."""
     def q(conn):
         cur = conn.cursor()
-        cur.execute("""SELECT sender_id, note FROM link_requests
-                       WHERE id = %s AND target_id = %s AND status = 'pending'""",
+        # Both birthdates come with the request, so this check stays on one connection.
+        cur.execute("""SELECT lr.sender_id, lr.note, sp.birthdate, tp.birthdate FROM link_requests lr
+                       LEFT JOIN profiles sp ON sp.user_id = lr.sender_id
+                       LEFT JOIN profiles tp ON tp.user_id = lr.target_id
+                       WHERE lr.id = %s AND lr.target_id = %s AND lr.status = 'pending'""",
                     (request_id, user_id))
         row = cur.fetchone()
-        if not row:
+        if not row or not (is_adult(row[2]) and is_adult(row[3])):
             cur.close()
             return None
         cur.execute("UPDATE link_requests SET status = 'accepted', responded_at = NOW() WHERE id = %s",
@@ -712,6 +738,7 @@ def load_posts(user_id: int) -> list:
                              WHERE (b.blocker_id = %s AND b.blocked_id = po.user_id)
                                 OR (b.blocker_id = po.user_id AND b.blocked_id = %s))
              AND """ + _NOT_BANNED.format("po.user_id") + """
+             AND """ + _NOT_REPORTED.format("po.user_id") + """
            ORDER BY po.created_at DESC LIMIT 200""",
         (tonight(), user_id, user_id, user_id))
 
@@ -733,6 +760,8 @@ def send_message(match_id: int, user_id: int, body: str) -> bool:
     body = (body or "").strip()[:1000]
     m = get_match(match_id, user_id)
     if not body or not m or m["stage"] != "open":
+        return False
+    if not (is_adult_user(user_id) and is_adult_user(m["other_id"])):
         return False
     return bool(_write("INSERT INTO messages (match_id, sender_id, body) VALUES (%s, %s, %s)",
                        (match_id, user_id, body)))
