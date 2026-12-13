@@ -4,18 +4,16 @@ auth.py — Core authentication functions + Auth page UI.
 
 import re
 import secrets
+
+import bcrypt
 import streamlit as st
 
 
 # ─── CORE AUTH FUNCTIONS ──────────────────────────────────────────────────────
 
 def hash_password(password: str) -> str:
-    try:
-        import bcrypt
-        return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
-    except ImportError:
-        import hashlib
-        return hashlib.sha256(password.encode()).hexdigest()
+    # bcrypt is required. No weaker fallback: a missing package should fail loudly.
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
 def validate_email(email: str) -> bool:

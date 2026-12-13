@@ -56,14 +56,13 @@ SPOTS = [
 CURATED_NAMES = {s["name"].lower() for s in SPOTS}
 CURATED_CITY = "kingston"   # the hand-picked SPOTS above are all Kingston nights out
 
-FALLBACK_API_KEY = "YOUR_API_KEY"
-
 
 def get_api_key():
+    """Google Places key from secrets, or None. Without one, only curated spots show."""
     try:
-        return st.secrets["GOOGLE_PLACES_KEY"]
+        return st.secrets["GOOGLE_PLACES_KEY"] or None
     except Exception:
-        return FALLBACK_API_KEY
+        return None
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -96,7 +95,7 @@ def _search_area(city) -> str:
 @st.cache_data(ttl=3600, show_spinner=False)
 def fetch_places_spots(api_key, city=None, lat=None, lng=None):
     """Bars and cannabis spots in `city`, biased towards (lat, lng) when we have it."""
-    if not api_key or api_key == FALLBACK_API_KEY:
+    if not api_key:
         return []
     url = "https://places.googleapis.com/v1/places:searchText"
     headers = {

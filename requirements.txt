@@ -1,10 +1,6 @@
-streamlit>=1.64
-pandas
-mysql-connector-python
-numpy
-python-dateutil
-anthropic
-requests
-openai>=1.0.0
-bcrypt
-streamlit_js_eval
+streamlit==1.68.0
+streamlit-js-eval==1.0.0
+mysql-connector-python==26.10.0
+openai==3.68.0
+bcrypt==5.1.0
+requests==2.34.2

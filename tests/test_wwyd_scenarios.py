@@ -1,0 +1,33 @@
+import random
+
+import wwyd_scenarios as ws
+
+
+def test_audience_mapping():
+    assert ws._audience({"relationship_status": "partnered"}) == "partnered"
+    assert ws._audience({"relationship_status": "married"}) == "partnered"
+    assert ws._audience({"relationship_status": "poly"}) == "open"
+    assert ws._audience({}) == "single"
+    assert ws._audience(None) == "single"
+
+
+def test_fallback_scenarios_are_distinct_and_strip_audience_tag():
+    random.seed(1)
+    picked = ws._fallback_scenarios(5)
+    titles = [s["title"] for s in picked]
+    assert len(titles) == len(set(titles))
+    assert all("who" not in s for s in picked)
+
+
+def test_fallback_scenarios_respect_exclusions():
+    random.seed(2)
+    excluded = [s["title"] for s in ws._FALLBACK_SCENARIOS][:-3]
+    picked = ws._fallback_scenarios(3, exclude_titles=excluded)
+    assert not {s["title"] for s in picked} & set(excluded)
+
+
+def test_single_audience_never_gets_partner_only_scenarios():
+    random.seed(3)
+    picked = ws._fallback_scenarios(len(ws._FALLBACK_SCENARIOS), audience="single")
+    partner_only = {f["title"] for f in ws._FALLBACK_SCENARIOS if f.get("who") == "partnered"}
+    assert not {s["title"] for s in picked} & partner_only

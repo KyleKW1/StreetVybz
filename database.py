@@ -25,6 +25,13 @@ except Exception:
     except Exception:
         DB_CONFIG = {}
 
+# Tables that hold a user_id and are wiped when an account is deleted.
+# Fixed allowlist: table names are interpolated into SQL, so never build this from input.
+_USER_OWNED_TABLES = (
+    "vice_log", "quiz_results", "vice_goals",
+    "interactions", "shadow_scores", "session_tokens",
+)
+
 # ─── CONNECTION POOL ─────────────────────────────────────────────────────────
 
 @st.cache_resource
@@ -1955,10 +1962,7 @@ def delete_user_account(user_id: int) -> bool:
             )
         )
 
-        for table in [
-            "vice_log", "quiz_results", "vice_goals",
-            "interactions", "shadow_scores", "session_tokens",
-        ]:
+        for table in _USER_OWNED_TABLES:
             try:
                 cur.execute(f"DELETE FROM {table} WHERE user_id = %s", (user_id,))
             except Exception:
