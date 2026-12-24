@@ -128,11 +128,20 @@ _ANSWER_OPTION_RULE = """ANSWER OPTIONS — sexually honest, not sanitised:
 - Scale: pts 0 = firm honest boundary | pts 2 = turned on but holding back | pts 3 = already thinking about the specifics | pts 5 = decided, or has been here before"""
 
 
+# A slow or stalled API call must not hold a quiz screen for minutes. The SDK default is
+# 10 minutes; this gives up after 20 seconds, retries once, then uses the fallback path.
+OPENAI_TIMEOUT_SECS = 20
+
+
+def _openai_client(api_key: str) -> OpenAI:
+    return OpenAI(api_key=api_key, timeout=OPENAI_TIMEOUT_SECS, max_retries=1)
+
+
 def _get_client():
     key = st.secrets.get("OPENAI_API_KEY", "")
     if not key:
         raise RuntimeError("OPENAI_API_KEY not found in Streamlit secrets.")
-    return OpenAI(api_key=key)
+    return _openai_client(key)
 
 
 def _safe_json(raw):
@@ -185,7 +194,7 @@ def _generate_one_scenario(theme: str, slot: int, api_key: str, profile: dict = 
     if profile is None:
         profile = {}
     
-    client = OpenAI(api_key=api_key)
+    client = _openai_client(api_key)
     angle  = random.choice(_QUESTION_ANGLES)
 
     # Build profile context for personalization

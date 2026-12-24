@@ -31,3 +31,16 @@ def test_single_audience_never_gets_partner_only_scenarios():
     picked = ws._fallback_scenarios(len(ws._FALLBACK_SCENARIOS), audience="single")
     partner_only = {f["title"] for f in ws._FALLBACK_SCENARIOS if f.get("who") == "partnered"}
     assert not {s["title"] for s in picked} & partner_only
+
+
+def test_openai_client_has_timeout_and_one_retry():
+    client = ws._openai_client("sk-test")
+    assert client.timeout == ws.OPENAI_TIMEOUT_SECS
+    assert client.max_retries == 1
+
+
+def test_get_client_needs_a_key(monkeypatch):
+    monkeypatch.setattr(ws.st, "secrets", {})
+    import pytest
+    with pytest.raises(RuntimeError):
+        ws._get_client()
