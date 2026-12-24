@@ -138,6 +138,16 @@ div[class*="st-key-grow_"] { margin-bottom:12px; }
   font-size:var(--t-small); color:var(--dim); }
 .hd-divider::before, .hd-divider::after { content:""; flex:1; height:1px; background:var(--line); }
 
+/* Dropdowns match the text fields */
+div[data-baseweb="select"] > div { background:var(--field) !important; border:1px solid var(--line) !important;
+  border-radius:var(--radius-sm) !important; min-height:50px; box-shadow:none !important; }
+div[data-baseweb="select"] > div:focus-within { border-color:var(--sodium) !important; box-shadow:var(--focus) !important; }
+div[data-baseweb="select"] span, div[data-baseweb="select"] div { color:var(--ink) !important; }
+div[data-baseweb="popover"] ul { background:var(--raised) !important; border:1px solid var(--line) !important;
+  border-radius:var(--radius-sm) !important; }
+div[data-baseweb="popover"] li { font-family:var(--font) !important; font-size:15px !important; }
+div[data-baseweb="popover"] li[aria-selected="true"], div[data-baseweb="popover"] li:hover { background:var(--card) !important; }
+
 /* Primary actions get a little more presence */
 .stButton button[kind="primary"] { min-height:52px !important; font-size:16px !important; }
 .stButton button[kind="secondary"] { min-height:50px !important; }
