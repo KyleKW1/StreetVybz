@@ -44,21 +44,22 @@ def _requests(uid: int, me: dict, incoming: list):
         reasons = "".join(f"<div>{esc(x)}</div>" for x in c["reasons"][:2])
         post = (f'<div class="hd-note" style="margin-top:12px;">Re: your post “{esc(r["post_body"])}”</div>'
                 if r.get("post_body") else "")
-        st.html(f"""
+        box = st.container(key=f"card_req_{r['request_id']}")
+        box.html(f"""
 <div class="hd-row">
   {avatar(c['username'], c['user_id'])}
   <div style="flex:1;min-width:0;">
     <div class="hd-title hd-name">{esc(c['username'])}
-      <span style="color:var(--smoke);font-weight:500;font-stretch:100%;">{c['age'] if c.get('age') else ''}</span></div>
+      <span style="color:var(--smoke);font-weight:500;">{c['age'] if c.get('age') else ''}</span></div>
     <div class="hd-meta" style="margin-top:2px;font-size:13px;"><span>{str(r.get('requested_at') or '')[11:16]}</span>{where}{score_ring(c['score'])}</div>
   </div>
 </div>
 {post}
-<div class="hd-post-quote" style="font-size:17px;">{esc(r['note'])}</div>
+<div class="hd-post-quote" style="margin-top:14px;">{esc(r['note'])}</div>
 <div class="hd-chips" style="margin-bottom:0;">{setup_chips(c, c.get('free_tonight'))}</div>
-{f'<div class="hd-why" style="border:0;margin-top:10px;padding-top:0;"><h4>Why you might fit</h4>{reasons}</div>' if reasons else ''}
+{f'<div class="hd-why" style="margin-top:10px;padding:0;"><h4>Why you might fit</h4>{reasons}</div>' if reasons else ''}
 """)
-        with st.container(key=f"mrow_req_{r['request_id']}"):
+        with box.container(key=f"mrow_req_{r['request_id']}"):
             c1, c2 = st.columns(2)
             with c1:
                 if st.button("Ignore", use_container_width=True, key=f"ign_{r['request_id']}",
@@ -73,41 +74,36 @@ def _requests(uid: int, me: dict, incoming: list):
                         st.session_state.pop("disc_people", None)
                         _open_chat(match_id)
                     st.error("Couldn't accept. Try again.")
-        st.html("<div style='height:18px'></div>")
 
 
 # ─── CHATS + SENT ────────────────────────────────────────────────────────────
 
-def _status_line(m: dict, uid: int) -> tuple[str, str]:
+def _status_line(m: dict, uid: int) -> str:
     if m.get("last_message"):
         who = "You: " if m.get("last_sender") == uid else ""
         text = m["last_message"]
-        return f"{who}{text[:60]}{'…' if len(text) > 60 else ''}", "var(--soft)"
-    return "Linked. Make a plan.", "var(--sodium)"
+        return f"{who}{text[:60]}{'…' if len(text) > 60 else ''}"
+    return "You're linked. Say something."
 
 
 def _chats(uid: int, links: list):
     section("Chats")
     for m in links:
-        line, color = _status_line(m, uid)
+        line = _status_line(m, uid)
         their_turn = m.get("last_message") and m.get("last_sender") != uid
-        with st.container(key=f"mrow_{m['id']}"):
-            c1, c2 = st.columns([5, 1.4], vertical_alignment="center")
-            with c1:
-                st.html(f"""
+        fresh = their_turn or not m.get("last_message")
+        with st.container(key=f"tap_c{m['id']}"):      # the whole row opens the chat
+            st.html(f"""
 <div class="hd-row">
   {avatar(m['other_name'], m['other_id'], small=True, lifted=True)}
-  <div style="min-width:0;">
+  <div style="min-width:0;flex:1;">
     <div class="hd-title hd-name">{esc(m['other_name'])}</div>
-    <div style="font-family:var(--font);font-size:14px;color:{color};
-                white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{esc(line)}</div>
+    <div class="hd-line{' new' if fresh else ''}">{esc(line)}</div>
   </div>
+  {'<i class="hd-dot"></i>' if fresh else ''}
 </div>""")
-            with c2:
-                if st.button("Reply" if their_turn else "Open", key=f"open_{m['id']}",
-                             type="primary" if their_turn else "secondary", use_container_width=True):
-                    _open_chat(m["id"])
-        st.html("<div class='hd-rule'></div>")
+            if st.button(f"Open chat with {m['other_name']}", key=f"open_{m['id']}", use_container_width=True):
+                _open_chat(m["id"])
 
 
 def _sent(outgoing: list):
@@ -125,7 +121,7 @@ def _links_list(uid: int):
     outgoing = social_db.load_outgoing_requests(uid) or []
     header("Links", "Who's up for you", "Requests, chats, and who you've asked.")
     if not (incoming or links or outgoing):
-        empty_state("🔥", "Nothing yet",
+        empty_state("", "Nothing yet",
                     "Send a link request from Discover, or post what you're on tonight. "
                     "Requests for you land here.")
         if st.button("Go to Discover", type="primary", use_container_width=True, key="links_go"):
@@ -227,14 +223,13 @@ def _link_detail(uid: int, match_id: int):
     seen = st.session_state.setdefault("_hd_seen_links", set())
     first = m["id"] not in seen
     seen.add(m["id"])
-    st.html(f'<div class="hd-row" style="margin:4px 0 14px;">'
+    st.html(f'<div class="hd-row" style="margin:0 0 6px;">'
             f'{avatar(m["other_name"], m["other_id"], lifted=not first, lifting=first)}<div style="min-width:0;">'
-            f'<div class="hd-title hd-name" style="font-size:26px;">{esc(m["other_name"])}</div>'
+            f'<div class="hd-title hd-name" style="font-size:24px;">{esc(m["other_name"])}</div>'
             f'<div class="hd-note">Linked</div></div></div>')
     screenshot_shield((st.session_state.get("user") or {}).get("username"))
     match_quiz_card(uid, m["other_id"], m["other_name"], m.get("created_at"), key=str(m["id"]))
     _chat(m, uid)
-    st.html("<div style='height:16px'></div>")
     _safety(m, uid)
 
 

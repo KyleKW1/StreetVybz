@@ -175,7 +175,7 @@ label[data-testid="stRadioOption"], label[data-testid="stRadioOption"] p {
 }
 label[data-testid="stRadioOption"]:hover { border-color:var(--smoke) !important; }
 label[data-testid="stRadioOption"]:has(input:checked) {
-  background:rgba(232,67,90,.10) !important; border-color:var(--bulb) !important;
+  background:rgba(255,92,138,.10) !important; border-color:var(--bulb) !important;
 }
 @keyframes fade-in { from{opacity:0} to{opacity:1} }
 .enter-card, .fade-in { animation:fade-in .25s ease both; }
@@ -654,7 +654,7 @@ def render_profile_intake():
               text-transform:none; color:var(--muted); margin-bottom:8px;">
     One quick step
   </div>
-  <div style="font-family:var(--font);font-weight:800;font-stretch:118%; font-size:clamp(32px,7vw,52px);
+  <div style="font-family:var(--font);font-weight:800; font-size:clamp(32px,7vw,52px);
               color:var(--text); letter-spacing:normal; line-height:0.95; margin-bottom:8px;">
     HELP US KNOW<br><span style="color:var(--magenta);">YOUR WORLD</span>
   </div>
@@ -827,7 +827,7 @@ def _shuffle_opts(q: dict) -> dict:
 
 def render_loading():
     st.html("""
-<div style="font-family:var(--font);font-weight:800;font-stretch:118%; font-size:36px; color:var(--text);
+<div style="font-family:var(--font);font-weight:800; font-size:36px; color:var(--text);
             letter-spacing:normal; margin-bottom:24px;">BUILDING YOUR QUIZ</div>
 """)
     ph_bar    = st.empty()
@@ -878,7 +878,7 @@ def render_quiz():
 
     segs = "".join(
         f'<div style="flex:1; height:3px; border-radius:2px; background:'
-        f'{"var(--magenta)" if i < cur else "rgba(232,67,90,0.4)" if i == cur else "var(--border)"}"></div>'
+        f'{"var(--magenta)" if i < cur else "rgba(255,92,138,0.4)" if i == cur else "var(--border)"}"></div>'
         for i in range(total)
     )
 
@@ -1003,7 +1003,7 @@ def render_hidden_desires():
 
     segs = "".join(
         f'<div style="flex:1; height:3px; border-radius:2px; background:'
-        f'{"var(--amber)" if i < cur else "rgba(255,159,46,0.4)" if i == cur else "var(--border)"}"></div>'
+        f'{"var(--amber)" if i < cur else "rgba(255,193,99,0.4)" if i == cur else "var(--border)"}"></div>'
         for i in range(total)
     )
     st.html(f"""
@@ -1072,7 +1072,7 @@ def render_hidden_desires():
 def render_generating_profile():
     line = random.choice(PHASE_TRANSITIONS["to_profile"])
     st.html(f"""
-<div style="font-family:var(--font);font-weight:800;font-stretch:118%; font-size:36px; color:var(--text);
+<div style="font-family:var(--font);font-weight:800; font-size:36px; color:var(--text);
             letter-spacing:normal; margin-bottom:8px;">BUILDING YOUR PROFILE</div>
 <div style="font-family:var(--font); font-size:13px; color:var(--muted);
             font-style:italic; margin-bottom:24px;">{line}</div>
@@ -1158,7 +1158,7 @@ def render_category_selector():
             border-top:2px solid var(--cyan); border-radius:4px; padding:18px 20px; margin-bottom:16px;">
   <div style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
     <div style="flex:1; min-width:200px;">
-      <div style="font-family:var(--font);font-weight:800;font-stretch:118%; font-size:22px; color:var(--text); letter-spacing:normal;">
+      <div style="font-family:var(--font);font-weight:800; font-size:22px; color:var(--text); letter-spacing:normal;">
         {rt_name}
       </div>
       <div style="font-family:var(--font); font-size:12px; color:var(--magenta);
@@ -1168,7 +1168,7 @@ def render_category_selector():
     </div>
     <div style="background:var(--surface); border:1px solid var(--border); border-radius:3px;
                 padding:8px 14px; text-align:center; flex-shrink:0;">
-      <div style="font-family:var(--font);font-weight:800;font-stretch:118%; font-size:28px; color:var(--text);">{pct}</div>
+      <div style="font-family:var(--font);font-weight:800; font-size:28px; color:var(--text);">{pct}</div>
       <div style="font-family:var(--font); font-size:12px; color:var(--muted);
                   text-transform:none; letter-spacing:normal;">openness %</div>
     </div>
@@ -1225,11 +1225,11 @@ def _deepest_fantasy(hd_ans: dict, cats: list):
                 + (f'<div class="df-leans">Leans toward · {leans}</div>' if leans else ""))
     st.html(f"""
 <style>
-.df-card {{ background:linear-gradient(160deg,#22100f 0%,#16130f 100%); border:1px solid rgba(232,67,90,.5);
+.df-card {{ background:linear-gradient(160deg,#3a1730 0%,#221a27 100%); border:1px solid rgba(255,92,138,.5);
   border-radius:4px; padding:20px; margin-bottom:12px; }}
 .df-kicker {{ font-family:var(--font); font-size:12px; letter-spacing:normal; text-transform:none;
   color:var(--magenta); margin-bottom:8px; }}
-.df-name {{ font-family:var(--font);font-weight:800;font-stretch:118%; font-size:34px; letter-spacing:normal; color:var(--text); line-height:1; }}
+.df-name {{ font-family:var(--font);font-weight:800; font-size:34px; letter-spacing:normal; color:var(--text); line-height:1; }}
 .df-sub {{ font-family:var(--font); font-size:13px; color:var(--soft); line-height:1.7; margin-top:8px; font-style:italic; }}
 .df-leans {{ font-family:var(--font); font-size:12px; color:var(--amber); margin-top:10px; letter-spacing:normal; }}
 .df-private {{ font-family:var(--font); font-size:12px; color:var(--muted); margin-top:12px;
@@ -1267,7 +1267,7 @@ def render_result():
     st.html(f"""
 <div class="enter-card" style="background:var(--card); border:1px solid var(--border);
             border-top:3px solid var(--magenta); border-radius:4px; padding:28px 24px; margin-bottom:14px;">
-  <div style="font-family:var(--font);font-weight:800;font-stretch:118%; font-size:clamp(28px,6vw,46px);
+  <div style="font-family:var(--font);font-weight:800; font-size:clamp(28px,6vw,46px);
               letter-spacing:normal; color:var(--text); line-height:1.05; margin-bottom:4px;">
     {rt_name}
   </div>
@@ -1295,7 +1295,7 @@ def render_result():
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center;">
       <span style="font-family:var(--font); font-size:12px; color:var(--muted);">Closed off</span>
-      <span style="font-family:var(--font);font-weight:800;font-stretch:118%; font-size:32px; color:var(--text);">
+      <span style="font-family:var(--font);font-weight:800; font-size:32px; color:var(--text);">
         {pct}<span style="font-size:14px; color:var(--muted);"> / 100</span>
       </span>
       <span style="font-family:var(--font); font-size:12px; color:var(--muted);">Wide open</span>

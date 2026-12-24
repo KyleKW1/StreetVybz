@@ -10,28 +10,29 @@ import streamlit as st
 
 _BASE_CSS = """
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Rethink+Sans:ital,wght@0,400..800;1,400..800&display=swap");
 :root {
-  /* Hidden: after dark. Black for night use, warm whites, and two lights:
-     sodium (tonight / your move) and red bulb (desire / the quiz). */
-  --night:#000000; --surface:#0f0d0b; --card:#16130f; --raised:#1e1a16; --line:#2b2724;
-  --ink:#f2ece4; --smoke:#a79f95; --dim:#8a8178;
-  --sodium:#ff9f2e; --bulb:#e8435a;
-  --font:'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Hidden: a warm night, not a black screen. Guava = the thing to press,
+     gold = tonight, rose = the quiz and what you're into. */
+  --night:#150f18; --surface:#1b1420; --card:#221a27; --raised:#2f2435; --line:#3a2e40;
+  --ink:#f8f0f3; --smoke:#c2b2c4; --dim:#a08fa3;
+  --guava:#ff6b57; --guava-hi:#ff8472; --on-guava:#26090a;
+  --sodium:#ffc163; --on-gold:#2b1a02; --bulb:#ff5c8a; --rose-ink:#ff9dbb;
+  --font:'Rethink Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Old names, still used by inline styles across the pages */
   --bg:var(--night); --border:var(--line); --text:var(--ink); --soft:var(--smoke); --muted:var(--dim);
   --lime:var(--sodium); --amber:var(--sodium); --magenta:var(--bulb); --cyan:var(--smoke);
 
-  --radius: 16px;
-  --radius-sm: 12px;
+  --radius: 20px;
+  --radius-sm: 14px;
   --radius-lg: 24px;
-  --field: #120f0c;          /* inputs sit a step darker than cards */
-  --focus: 0 0 0 3px rgba(255,159,46,.28);
+  --field: #221a27;          /* inputs sit a step above the page */
+  --focus: 0 0 0 3px rgba(255,107,87,.28);
   --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 12px 32px -18px rgba(0,0,0,.9);
   /* type scale */
-  --t-hero: clamp(40px, 11vw, 60px);
-  --t-title: 28px;
+  --t-hero: clamp(34px, 9vw, 46px);
+  --t-title: 30px;
   --t-body: 15px;
   --t-small: 13px;
 }
@@ -51,7 +52,7 @@ section.main .block-container { padding-bottom: 3rem !important; }
   min-height: 46px; transition: background-color .15s, border-color .15s, color .15s !important;
 }
 .stButton button[kind="secondary"], .stDownloadButton button, .stFormSubmitButton button {
-  background: transparent !important; color: var(--ink) !important; border: 1px solid var(--line) !important;
+  background: var(--raised) !important; color: var(--ink) !important; border: 1px solid transparent !important;
 }
 .stButton button[kind="secondary"] *, .stDownloadButton button *, .stFormSubmitButton button * {
   color: inherit !important;
@@ -59,25 +60,25 @@ section.main .block-container { padding-bottom: 3rem !important; }
 .stButton button[kind="secondary"]:hover, .stDownloadButton button:hover,
 .stFormSubmitButton button:hover { border-color: var(--smoke) !important; color: var(--ink) !important; }
 .stButton button[kind="primary"] {
-  background: var(--sodium) !important; border-color: var(--sodium) !important; color: #000 !important;
+  background: var(--guava) !important; border-color: var(--guava) !important; color: var(--on-guava) !important;
 }
-.stButton button[kind="primary"] * { color: #000 !important; }
-.stButton button[kind="primary"]:hover { background: #ffb257 !important; border-color: #ffb257 !important; }
+.stButton button[kind="primary"] * { color: var(--on-guava) !important; font-weight: 700 !important; }
+.stButton button[kind="primary"]:hover { background: var(--guava-hi) !important; border-color: var(--guava-hi) !important; }
 .stButton button:disabled { opacity: .5 !important; }
 .stButton button[kind="primary"]:disabled { opacity: 1 !important; background: var(--raised) !important;
   border-color: var(--raised) !important; }
 .stButton button[kind="primary"]:disabled * { color: var(--dim) !important; }
-.stButton button:focus-visible { outline: 2px solid var(--sodium) !important; outline-offset: 2px !important; }
+.stButton button:focus-visible { outline: 2px solid var(--ink) !important; outline-offset: 2px !important; }
 
 /* ── Inputs ───────────────────────────────────────────────────── */
 .stTextInput input, .stTextArea textarea, .stNumberInput input {
   font-size: 16px !important;   /* 16px stops iOS zooming into the field */
   background: var(--field) !important; border-radius: var(--radius-sm) !important;
-  border: 1px solid var(--line) !important; padding: 12px 14px !important;
+  border: 0 !important; padding: 13px 15px !important;
   transition: border-color .15s, box-shadow .15s !important;
 }
 .stTextInput input:focus, .stTextArea textarea:focus, .stNumberInput input:focus {
-  border-color: var(--sodium) !important; box-shadow: var(--focus) !important; outline: none !important;
+  border-color: var(--guava) !important; box-shadow: var(--focus) !important; outline: none !important;
 }
 .stTextInput input::placeholder, .stTextArea textarea::placeholder { color: var(--dim) !important; opacity: 1; }
 [data-testid="stWidgetLabel"] p { font-size: 14px !important; color: var(--smoke) !important; font-weight: 500 !important; }

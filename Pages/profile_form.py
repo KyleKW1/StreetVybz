@@ -77,7 +77,7 @@ def profile_form(uid: int, profile: dict | None, key: str, submit_label: str) ->
         default=norm_intent(p.get("intent")) or "open", key=f"{key}_intent",
     )
 
-    c1, c2 = st.columns(2)
+    c1, c2 = st.container(key=f"pair_{key}_who").columns(2)
     with c1:
         gender = st.selectbox("I am", GENDERS, key=f"{key}_gender",
                               index=GENDERS.index(p["gender"]) if p.get("gender") in GENDERS else 0)
@@ -86,7 +86,7 @@ def profile_form(uid: int, profile: dict | None, key: str, submit_label: str) ->
         show_me = st.selectbox("Into", SHOW_ME, key=f"{key}_showme",
                                index=SHOW_ME.index(show_me) if show_me in SHOW_ME else 0)
 
-    c1, c2 = st.columns(2)
+    c1, c2 = st.container(key=f"pair_{key}_how").columns(2)
     with c1:
         status_keys = list(STATUSES)
         status = st.selectbox("Status", status_keys, format_func=STATUSES.get, key=f"{key}_status",

@@ -43,19 +43,16 @@ def _on_nav():
 
 
 def _nav(uid: int) -> str:
-    """Wordmark + pill bar. Returns the selected tab."""
+    """Wordmark + bottom tab bar. Returns the selected tab."""
     from Pages.matches import needs_action
     from Pages.tonight import is_unlocked
     from ui import wordmark
 
     todo = needs_action(uid)
     unlocked = is_unlocked(uid)
-    labels = {"discover": "Discover", "matches": "Links", "tonight": "Tonight", "me": "Me"}
-
-    def _label(tab: str) -> str:
-        if tab == "tonight" and not unlocked:
-            return "🔒 Tonight"
-        return labels[tab]
+    labels = {"discover": ":material/explore: Discover", "matches": ":material/forum: Links",
+              "tonight": ":material/nightlife: Tonight" if unlocked else ":material/lock: Tonight",
+              "me": ":material/person: Me"}
 
     current = st.session_state.get("tab", "discover")
     if current not in TABS:
@@ -65,16 +62,14 @@ def _nav(uid: int) -> str:
     if st.session_state.get("nav") != current:
         st.session_state.nav = current
 
-    # Requests waiting on you: a sodium count on Links. Locked Tonight: the label sits behind the tint.
-    extra = ""
-    if todo:
-        extra += ('div.st-key-nav button:nth-child(2) p::after { content:"%d"; display:inline-block; margin-left:6px;'
-                  ' min-width:18px; padding:0 5px; border-radius:99px; background:var(--sodium); color:#000;'
-                  ' font-size:12px; line-height:18px; font-weight:700; }' % int(todo))
-    st.html(f'<div style="margin:2px 0 12px;">{wordmark()}</div>' + (f"<style>{extra}</style>" if extra else ""))
-    st.segmented_control("Navigate", TABS, format_func=_label, key="nav", on_change=_on_nav,
+    if todo:   # requests waiting on you: a count on the Links icon
+        st.html('<style>div.st-key-nav button:nth-child(2) p::after { content:"%d"; position:absolute; top:1px;'
+                ' left:calc(50%% + 9px); min-width:17px; padding:0 4px; border-radius:99px; background:var(--guava);'
+                ' color:var(--on-guava); font-size:12px; line-height:18px; font-weight:700; }</style>' % int(todo))
+    if not st.session_state.get("disc_view") or current != "discover":
+        st.html(wordmark())
+    st.segmented_control("Navigate", TABS, format_func=labels.get, key="nav", on_change=_on_nav,
                          label_visibility="collapsed", required=True, width="stretch")
-    st.html("<div style='height:4px'></div>")
     return current
 
 
@@ -121,21 +116,17 @@ def _render_auth():
 
 
 def _login_page():
-    from ui import wordmark
+    from ui import crowd, wordmark
     st.html(f"""
 <div class="hd-hero">
-  {wordmark(xl=True)}
-  <div class="hd-hero-line">Meet up tonight with people who <em>want the same.</em></div>
-  <div class="hd-sub">Say what you're after. Link only when you both say yes.</div>
-  <div class="hd-chips"><span class="hd-chip">18+ only</span><span class="hd-chip">Nearby</span><span class="hd-chip">Mutual yes</span></div>
+  {crowd()}{wordmark(xl=True)}
+  <div class="hd-hero-line">Out tonight? <em>So are they.</em></div>
+  <div class="hd-sub">See who's nearby and wants the same thing. You only link when you both say yes. 18+ only.</div>
 </div>
 """)
-    _, c, _ = st.columns([1, 2, 1])
-    with c:
-        st.html('<div class="hd-divider" style="margin-top:28px;">Log in</div>')
-        username = st.text_input("Username or email", key="login_username", placeholder="your_username")
+    with st.container():
+        username = st.text_input("Username or email", key="login_username", placeholder="Your username")
         password = st.text_input("Password", type="password", key="login_password")
-        st.html("<div style='height:6px'></div>")
         if st.button("Log in", type="primary", use_container_width=True, key="login_btn"):
             if not username or not password:
                 st.error("Enter username and password.")
@@ -158,7 +149,6 @@ def _login_page():
                         st.error("Wrong username or password.")
                 except Exception as e:
                     st.error(f"Login error: {e}")
-        st.html('<div class="hd-divider">New here?</div>')
         if st.button("Create an account", use_container_width=True, key="go_register"):
             st.session_state.page = "register"; st.rerun()
         if st.button("Forgot your password?", key="go_forgot", type="tertiary"):
@@ -171,15 +161,14 @@ def _login_page():
 def _register_page():
     from ui import wordmark
     st.html(f"""
-<div class="hd-hero" style="margin-top:20px;">
+<div class="hd-hero">
   {wordmark()}
-  <div class="hd-step" style="margin-top:28px;">Step 1 of 2</div>
+  <div class="hd-step" style="margin-top:22px;">Step 1 of 2</div>
   <div class="hd-title">Create your account</div>
   <div class="hd-sub">Your username is the only thing people see until you link.</div>
 </div>
 """)
-    _, c, _ = st.columns([1, 2, 1])
-    with c:
+    with st.container():
         username = st.text_input("Username",         key="reg_username")
         email    = st.text_input("Email",            key="reg_email")
         pw       = st.text_input("Password",         type="password", key="reg_pw")
@@ -381,6 +370,10 @@ def _main():
         st.error("Hidden is for people 18 and over.")
         return
 
+    # An open chat takes the whole screen; its own back button returns to Links
+    if st.session_state.get("tab") == "matches" and st.session_state.get("open_match"):
+        _render_tab("matches")
+        return
     _render_tab(_nav(uid))
 
 

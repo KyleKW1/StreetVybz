@@ -3,11 +3,13 @@ Pages/tonight.py — Secret feature, unlocked by your first link.
 Pick where you're heading tonight and see which of your links are going too.
 """
 
+import zlib
+
 import streamlit as st
 
 import social_db
 from Pages.hotspots import get_all_spots, get_api_key, spot_card
-from ui import esc, header, empty_state
+from ui import esc, header, empty_state, wordmark
 
 
 def _uid():
@@ -24,9 +26,10 @@ def is_unlocked(uid: int) -> bool:
 
 
 def _locked():
-    st.html("""
+    mark = wordmark(xl=True, word="tonight")
+    st.html(f"""
 <div class="hd" style="padding:36px 0 22px;">
-  <div class="hd-brand xl" style="font-size:56px;">tonight</div>
+  {mark}
   <div class="hd-title" style="font-size:24px;margin-top:26px;">Something's hidden here</div>
   <div class="hd-sub">Get your first link to unlock it.</div>
   <div class="hd-note" style="margin-top:6px;">Hint: it's about where the night takes you.</div>
@@ -91,8 +94,10 @@ def tonight_page():
 
     for s in spots:
         info = going.get(s["name"], {"count": 0, "matches": []})
-        spot_card(s)
-        c1, c2 = st.columns([3, 2], vertical_alignment="center")
+        box = st.container(key=f"card_spot_{zlib.crc32(s['name'].encode())}")
+        with box:
+            spot_card(s)
+        c1, c2 = box.columns([3, 2], vertical_alignment="center")
         with c1:
             bits = []
             if info["matches"]:
@@ -108,7 +113,6 @@ def tonight_page():
                 social_db.check_in(uid, s["name"])
                 st.toast(f"See you at {s['name']}")
                 st.rerun()
-        st.html("<div style='height:14px'></div>")
 
     _elsewhere(uid, mine, going, {s["name"] for s in all_spots})
 

@@ -23,7 +23,7 @@ def _masthead(uid: int, p: dict):
     {avatar(p.get('username', ''), uid, lifted=True)}
     <div style="min-width:0;">
       <div class="hd-title hd-name" style="font-size:26px;">{esc(p.get('username', ''))}
-        <span style="color:var(--smoke);font-weight:500;font-stretch:100%;">{age_text(p)}</span></div>
+        <span style="color:var(--smoke);font-weight:500;">{age_text(p)}</span></div>
       <div class="hd-note" style="font-size:14px;">{where}</div>
     </div>
   </div>

@@ -51,14 +51,14 @@ def _tile(label: str, q: dict) -> str:
 
 _CSS = """
 <style>
-.hd-qz { background:var(--card); box-shadow:inset 0 0 0 1px rgba(232,67,90,.45);
+.hd-qz { background:var(--card); box-shadow:inset 0 0 0 1px rgba(255,92,138,.45);
   border-radius:var(--radius); padding:16px; margin:0 0 16px; font-family:var(--font); }
 .hd-qz-row { display:flex; gap:10px; }
 .hd-qz-tile { flex:1; min-width:0; background:var(--raised); border-radius:10px; padding:10px 12px; }
-.hd-qz-name { font-family:var(--font); font-weight:800; font-stretch:112%; font-size:18px; color:var(--ink);
+.hd-qz-name { font-family:var(--font); font-weight:800; font-size:18px; color:var(--ink);
   line-height:1.15; margin-top:4px; letter-spacing:-0.01em; }
 .hd-qz-freak { font-family:var(--font); font-size:13px; color:var(--smoke); margin-top:4px; font-variant-numeric:tabular-nums; }
-.hd-qz-freak b { color:#ff8a98; }
+.hd-qz-freak b { color:var(--rose-ink); }
 .hd-qz-match { margin:14px 0 4px; font-family:var(--font); font-size:15px; color:var(--smoke); }
 .hd-qz-match b { font-weight:800; font-size:22px; color:var(--ink); margin-right:6px; }
 </style>
@@ -107,7 +107,7 @@ def match_quiz_card(uid: int, other_id: int, other_name: str, matched_at, key: s
     else:
         text = (f"{them} hasn't shared a quiz result yet. When they do, you'll both see each "
                 "other's result, freak score and the hidden desires you share.")
-    with st.container(key=f"qzn_{key}"):
+    with st.container(key=f"card_qzn_{key}"):
         c1, c2 = st.columns([3, 1.3], vertical_alignment="center")
         with c1:
             st.html(f'<div class="hd-sub" style="line-height:1.4;"><b style="color:var(--ink);">Quiz match'

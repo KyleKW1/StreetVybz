@@ -168,9 +168,8 @@ def spot_card(s):
     tip_html = (f'<p style="color:var(--smoke);font-size:14px;margin:10px 0 0;line-height:1.5;">'
                 f'<b style="color:var(--ink);font-weight:600;">Tip:</b> {s["tip"]}</p>') if s.get("tip") else ""
     st.html(f"""
-    <div style="background:var(--card);border-radius:var(--radius);padding:16px 18px;margin-bottom:10px;
-        font-family:var(--font);">
-        <div style="font-weight:700;font-stretch:112%;font-size:20px;color:var(--ink);line-height:1.15;
+    <div style="font-family:var(--font);">
+        <div style="font-weight:700;font-size:21px;color:var(--ink);line-height:1.15;
             letter-spacing:-0.01em;">{s['name']}</div>
         <div style="font-size:13px;color:var(--dim);margin-top:4px;font-variant-numeric:tabular-nums;">
             {type_label}, rated {s['rating']} ({s['reviews']:,} reviews)</div>
@@ -178,7 +177,7 @@ def spot_card(s):
         <p style="color:var(--smoke);font-size:13px;margin:0;line-height:1.5;">{s['address']}<br>{s['details']}</p>
         {tip_html}
         <a href="{s['maps']}" target="_blank" style="display:inline-block;margin-top:10px;font-size:14px;
-            font-weight:600;color:var(--sodium);text-decoration:none;">Open in Maps</a>
+            font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;">Open in Maps</a>
     </div>
     """)
 

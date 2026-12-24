@@ -1,17 +1,17 @@
 [theme]
 base = "dark"
-primaryColor = "#ff9f2e"
-backgroundColor = "#000000"
-secondaryBackgroundColor = "#16130f"
-textColor = "#f2ece4"
-borderColor = "#2b2724"
+primaryColor = "#ff6b57"
+backgroundColor = "#150f18"
+secondaryBackgroundColor = "#221a27"
+textColor = "#f8f0f3"
+borderColor = "#3a2e40"
 showWidgetBorder = true
-linkColor = "#ff9f2e"
+linkColor = "#ff6b57"
 linkUnderline = false
-baseRadius = "0.75rem"
+baseRadius = "0.9rem"
 buttonRadius = "full"
-font = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap"
-headingFont = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap"
+font = "'Rethink Sans':https://fonts.googleapis.com/css2?family=Rethink+Sans:ital,wght@0,400..800;1,400..800&display=swap"
+headingFont = "'Rethink Sans':https://fonts.googleapis.com/css2?family=Rethink+Sans:ital,wght@0,400..800;1,400..800&display=swap"
 headingFontWeights = [800, 700]
 
 [client]

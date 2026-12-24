@@ -21,7 +21,7 @@ import social_db
 from matching import (rank_candidates, filter_reasons, describe, quiz_match,
                       INTENTS, norm_intent)
 from ui import (esc, header, section, empty_state, avatar, veil, intent_chips, lifestyle_chips,
-                setup_chips, score_ring, open_quiz, invite_link)
+                setup_chips, score_ring, open_quiz, invite_link, tile_text)
 
 _TTL = 120   # re-load the grid at most every 2 minutes
 
@@ -97,15 +97,15 @@ def _quiz_chip(c: dict, my_quiz) -> str:
 def person_card(c: dict, my_quiz=None, state: str | None = None):
     reasons = "".join(f"<div>{esc(r)}</div>" for r in c["reasons"])
     why = f'<div class="hd-why"><h4>Why you might fit</h4>{reasons}</div>' if reasons else ""
-    bio = f'<p class="hd-bio">“{esc(c["bio"])}”</p>' if c.get("bio") else ""
+    bio = f'<p class="hd-bio">{esc(c["bio"])}</p>' if c.get("bio") else ""
     where = f'<span>{esc(c["where"])}</span>' if c.get("where") else ""
     linked = state == "linked"
+    who = (f'<div class="hd-who"><div class="hd-title hd-name">{esc(c["username"])}</div>'
+           f'<span class="age">{esc(c.get("age") or "")}</span></div>'
+           f'<div class="hd-meta" style="color:rgba(255,255,255,.86);">{where}{score_ring(c["score"])}</div>')
     st.html(f"""
 <div class="hd">
-  {veil(c['username'], c['user_id'], wide=True, lifted=linked, tag="Linked" if linked else "")}
-  <div class="hd-who"><div class="hd-title hd-name">{esc(c['username'])}</div>
-    <span class="age">{c['age'] if c.get('age') else ''}</span></div>
-  <div class="hd-meta">{where}{score_ring(c['score'])}</div>
+  {veil(c['username'], c['user_id'], wide=True, lifted=linked, tag="Linked" if linked else "", over=who)}
   <div class="hd-chips">{setup_chips(c, c.get('free_tonight'))}{_quiz_chip(c, my_quiz)}{intent_chips(c['shared_intents'])}{lifestyle_chips(c)}</div>
   {bio}
   {why}
@@ -119,16 +119,14 @@ def quoted_post(body: str, label: str = "Their post tonight"):
 
 # ─── NEARBY GRID ─────────────────────────────────────────────────────────────
 
-_STATE_TAG = {"linked": ("Linked", ""), "sent": ("Asked", ""), "received": ("Wants you", "line")}
+_STATE_TAG = {"linked": ("Linked", ""), "sent": ("Asked", ""), "received": ("Wants to link", "line")}
 
 
 def _tile(c: dict, state: str | None) -> str:
     near = c["where"].replace(" away", "").replace("In ", "")
     tag, kind = _STATE_TAG.get(state) or (("Tonight", "sodium") if c.get("free_tonight") else ("", ""))
-    return (f'<div class="hd-tile">'
-            f'{veil(c["username"], c["user_id"], lifted=state == "linked", hot=bool(c.get("free_tonight")), tag=tag, tag_kind=kind)}'
-            f'<div class="hd-tile-name">{esc(c["username"])}<span>{c["age"]}</span></div>'
-            f'<div class="hd-tile-meta"><span>{esc(near)}</span><b>{c["score"]}%</b></div></div>')
+    return veil(c["username"], c["user_id"], lifted=state == "linked", tag=tag, tag_kind=kind,
+                over=tile_text(c["username"], c["age"], near, c["score"]))
 
 
 def _open_profile(c: dict, post: dict | None = None):
@@ -136,16 +134,13 @@ def _open_profile(c: dict, post: dict | None = None):
     st.rerun()
 
 
-def _grid(people: list, states: dict, cols: int = 3):
-    for r in range(0, len(people), cols):
-        row = people[r:r + cols]
-        with st.container(key=f"grow_{r}"):
-            columns = st.columns(cols)
-            for col, c in zip(columns, row):
-                with col:
-                    st.html(_tile(c, states.get(c["user_id"], (None,))[0]))
-                    if st.button(f"View {c['username']}", key=f"view_{c['user_id']}", use_container_width=True):
-                        _open_profile(c)
+def _grid(people: list, states: dict):
+    with st.container(key="people"):          # a CSS grid: 2 across on a phone, more on a computer
+        for c in people:
+            with st.container(key=f"tap_p{c['user_id']}"):
+                st.html(_tile(c, states.get(c["user_id"], (None,))[0]))
+                if st.button(f"View {c['username']}", key=f"view_{c['user_id']}", use_container_width=True):
+                    _open_profile(c)
 
 
 # ─── PROFILE VIEW + LINK REQUEST ─────────────────────────────────────────────
@@ -209,7 +204,6 @@ def _profile_view(uid: int, me: dict):
     if post:
         quoted_post(post["body"])
 
-    st.html("<div style='height:16px'></div>")
     if state == "linked":
         if st.button("Open chat", type="primary", use_container_width=True, key="disc_chat"):
             _go_chat(ref)
@@ -218,7 +212,7 @@ def _profile_view(uid: int, me: dict):
                     if r["request_id"] == ref), None)
         if req:
             quoted_post(req["note"], f"{c['username']} sent you a request")
-        c1, c2 = st.columns(2)
+        c1, c2 = st.container(key="mrow_disc").columns(2)
         with c1:
             if st.button("Ignore", use_container_width=True, key="disc_ignore"):
                 social_db.ignore_link_request(uid, ref)
@@ -253,7 +247,7 @@ def _my_post_box(uid: int):
         st.html(f'<div class="hd-panel hot"><div class="hd-kicker" style="margin-bottom:4px;">'
                 f'Your post, until 6am</div><div class="hd-sub" style="color:var(--ink);font-size:16px;">'
                 f'{esc(mine["body"])}</div></div>')
-        c1, c2 = st.columns(2)
+        c1, c2 = st.container(key="mrow_post").columns(2)
         with c1:
             if st.button("Edit", use_container_width=True, key="post_edit"):
                 st.session_state.post_editing = True
@@ -287,32 +281,34 @@ def _my_post_box(uid: int):
 
 def _posts(uid: int, me: dict, posts: list, states: dict):
     _my_post_box(uid)
-    st.html("<div style='height:14px'></div>")
     if not posts:
         empty_state("", "No posts yet tonight", "Be the first. People who fit you will see it.")
         return
     for p in posts:
         state = states.get(p["user_id"], (None,))[0]
-        st.html(f"""
-<div class="hd-rule"></div>
-<div class="hd-row" style="padding-top:12px;">
+        with st.container(key=f"card_post_{p['post_id']}"):
+            _post_card(p, state, states)
+
+
+def _post_card(p: dict, state: str | None, states: dict):
+    st.html(f"""
+<div class="hd-row">
   {avatar(p['username'], p['user_id'], small=True, lifted=state == "linked")}
   <div style="flex:1;min-width:0;">
-    <div class="hd-title hd-name" style="font-size:19px;font-stretch:112%;margin:0;">{esc(p['username'])}
-      <span style="color:var(--smoke);font-weight:500;font-stretch:100%;">{p['age']}</span></div>
+    <div class="hd-title hd-name">{esc(p['username'])}
+      <span style="color:var(--smoke);font-weight:500;">{p['age']}</span></div>
     <div class="hd-meta" style="margin-top:0;font-size:13px;"><span>{esc(p['where'])}</span>
       <span>{str(p.get('posted_at') or '')[11:16]}</span>{score_ring(p['score'])}</div>
   </div>
 </div>
-<div class="hd-sub" style="color:var(--ink);font-size:16px;margin:8px 0 0;">{esc(p['body'])}</div>
+<div class="hd-sub" style="color:var(--ink);font-size:18px;line-height:1.4;margin:12px 0 0;">{esc(p['body'])}</div>
 <div class="hd-chips" style="margin-bottom:0;">{setup_chips(p, p.get('free_tonight'))}</div>""")
-        label = {"linked": "Open chat", "sent": "Asked", "received": "They asked you"}.get(state, "Reply")
-        if st.button(label, key=f"reply_{p['post_id']}", use_container_width=True,
-                     type="primary" if state is None else "secondary", disabled=state == "sent"):
-            if state == "linked":
-                _go_chat(states[p["user_id"]][1])
-            _open_profile(p, {"id": p["post_id"], "body": p["body"]})
-        st.html("<div style='height:14px'></div>")
+    label = {"linked": "Open chat", "sent": "Asked", "received": "They asked you"}.get(state, "Reply")
+    if st.button(label, key=f"reply_{p['post_id']}", use_container_width=True,
+                 type="primary" if state is None else "secondary", disabled=state == "sent"):
+        if state == "linked":
+            _go_chat(states[p["user_id"]][1])
+        _open_profile(p, {"id": p["post_id"], "body": p["body"]})
 
 
 def _load_posts(uid: int, me: dict) -> list:
@@ -440,8 +436,9 @@ def _report_dialog(uid: int, c: dict):
 
 def _free_tonight_toggle(uid: int, me: dict):
     free = social_db.is_free_tonight(me)
-    on = st.toggle("I'm free tonight", value=free, key="disc_free",
-                   help="Puts you first in the grid for people nearby. Switches itself off at 6am.")
+    with st.container(key="freebar"):
+        on = st.toggle("I'm free tonight", value=free, key="disc_free",
+                       help="Puts you first in the grid for people nearby. Switches itself off at 6am.")
     if on != free:
         if social_db.set_free_tonight(uid, on):
             st.toast("You're showing as free tonight" if on else "Free tonight is off")
@@ -455,7 +452,7 @@ def _quiz_nudge():
         c1, c2 = st.columns([3, 1.3], vertical_alignment="center")
         with c1:
             st.html('<div class="hd-sub" style="line-height:1.35;"><b style="color:var(--ink);">'
-                    'Read Between The Lines</b><br>The quiz is 65% of every heat score</div>')
+                    'Read Between The Lines</b><br>65% of every heat score</div>')
         with c2:
             if st.button("Take quiz", key="disc_quiz_nudge", use_container_width=True):
                 open_quiz("discover")
@@ -471,7 +468,7 @@ def discover_page():
         _profile_view(uid, me)
         return
 
-    header("Discover", "Who's up for it")
+    header("Discover", "Who's up for it", "Free tonight first, then by heat.")
     _free_tonight_toggle(uid, me)
     if me.get("hidden"):
         st.info("You're hidden, so nobody can see you right now. Turn it off in **Me** to show up again.")
@@ -488,9 +485,6 @@ def discover_page():
         format_func=lambda k: f"{len(people)} nearby" if k == "nearby"
         else f"{len(posts)} {'post' if len(posts) == 1 else 'posts'} tonight")
 
-    if people and not _my_quiz(uid):
-        _quiz_nudge()
-
     if mode == "posts":
         _posts(uid, me, posts, states)
         return
@@ -498,5 +492,6 @@ def discover_page():
     if not people:
         _nobody_yet(uid, me)
         return
-    st.html('<div class="hd-note" style="margin:2px 0 10px;">Free tonight first, then by heat.</div>')
+    if not _my_quiz(uid):
+        _quiz_nudge()
     _grid(people, states)

@@ -5,17 +5,14 @@ from the login page, and any time from Me.
 
 import streamlit as st
 
-from ui import veil
+from ui import tile_text, veil
 
 # Small mock-ups of the real screens, so each slide shows what it's describing.
 _PREVIEW_DISCOVER = f"""
 <div class="hd-intro-mock" style="display:flex;gap:10px;">
-  <div style="flex:1;min-width:0;">{veil("Jay", 2, hot=True, tag="Tonight", tag_kind="sodium")}
-    <div class="hd-tile-name">Jay<span>26</span></div><div class="hd-tile-meta"><span>3 km</span><b>82%</b></div></div>
-  <div style="flex:1;min-width:0;">{veil("Rae", 1)}
-    <div class="hd-tile-name">Rae<span>24</span></div><div class="hd-tile-meta"><span>5 km</span><b>74%</b></div></div>
-  <div style="flex:1;min-width:0;">{veil("Dre", 3)}
-    <div class="hd-tile-name">Dre<span>29</span></div><div class="hd-tile-meta"><span>8 km</span><b>61%</b></div></div>
+  <div style="flex:1;min-width:0;">{veil("Jay", 2, tag="Tonight", tag_kind="sodium", over=tile_text("Jay", 26, "3 km", 82))}</div>
+  <div style="flex:1;min-width:0;">{veil("Rae", 1, over=tile_text("Rae", 24, "5 km", 74))}</div>
+  <div style="flex:1;min-width:0;">{veil("Dre", 3, over=tile_text("Dre", 29, "8 km", 61))}</div>
 </div>
 <div class="hd-post-quote" style="margin-top:14px;"><span class="hd-kicker">Tonight post</span>
   Can host after 11, New Kingston side. Drinks here.</div>
@@ -55,7 +52,7 @@ _PREVIEW_QUIZ = """
     <div style="flex:65;background:var(--bulb);border-radius:99px;"></div>
   </div>
   <div style="display:flex;justify-content:space-between;" class="hd-note">
-    <span>35% lifestyle</span><span style="color:#ff8a98;">65% quiz</span>
+    <span>35% lifestyle</span><span style="color:var(--rose-ink);">65% quiz</span>
   </div>
 </div>
 """
@@ -74,7 +71,7 @@ _PREVIEW_SAFETY = """
 SLIDES = [
     ("", "Welcome to Hidden",
      "Adults only (18+). Meet up for a night out with people nearby who want the same thing. "
-     "Nothing happens unless you both say yes, and everyone stays behind the tint until then.",
+     "Nothing happens unless you both say yes, and everyone stays out of focus until then.",
      _PREVIEW_WELCOME),
     ("", "Say what you're on",
      "Tonight only, regular or either. Who you're into, whether you can host, how you roll with weed, "
@@ -104,7 +101,7 @@ _CSS = """
 .hd-intro-pills { display:flex; gap:8px; margin-top:14px; }
 .hd-intro-pills span { flex:1; text-align:center; padding:10px 0; border-radius:99px; font-family:var(--font);
   font-size:15px; font-weight:600; border:1px solid var(--line); color:var(--ink); }
-.hd-intro-pills span.on { background:var(--sodium); color:#000; border-color:var(--sodium); }
+.hd-intro-pills span.on { background:var(--guava); color:var(--on-guava); border-color:var(--guava); }
 .hd-intro-dots { display:flex; gap:6px; margin:22px 0 6px; }
 .hd-intro-dots i { width:7px; height:7px; border-radius:99px; background:var(--line); transition:width .3s, background .3s; }
 .hd-intro-dots i.on { width:22px; background:var(--ink); }
