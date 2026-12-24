@@ -7,8 +7,79 @@ Admins are the usernames listed in the ADMIN_USERS secret, comma-separated:
 
 import streamlit as st
 
+import matching
 import social_db
 from ui import esc
+
+
+def _bar_row(label: str, pct: int, color: str = "var(--guava)") -> str:
+    return (f'<div style="display:flex;align-items:center;gap:10px;margin:3px 0;font-family:var(--font);">'
+            f'<div style="flex:0 0 150px;font-size:13px;color:var(--smoke);overflow:hidden;'
+            f'text-overflow:ellipsis;white-space:nowrap;">{esc(label)}</div>'
+            f'<div style="flex:1;height:10px;border-radius:6px;background:var(--raised);overflow:hidden;">'
+            f'<div style="width:{max(0,min(100,pct))}%;height:100%;background:{color};"></div></div>'
+            f'<div style="flex:0 0 38px;text-align:right;font-size:13px;color:var(--ink);'
+            f'font-variant-numeric:tabular-nums;">{int(pct)}%</div></div>')
+
+
+# Warm → cool, mapping each answer level. Watching/being-watched language stays
+# aggregate: these are shares of all quiz-takers, never a list of people.
+_LEVEL_LABELS = [
+    (matching.STRONG,         "Strong",        "var(--guava)"),
+    (matching.INTERESTED,     "Into it",       "var(--guava-hi)"),
+    (matching.CURIOUS,        "Curious",       "var(--sodium)"),
+    (matching.NOT_INTERESTED, "Not for me",    "var(--dim)"),
+    (matching.NOT_ASSESSED,   "Didn't answer", "var(--line)"),
+]
+
+
+def analytics_page():
+    a = social_db.quiz_analytics()
+    st.html('<div class="hd-sub" style="margin-bottom:12px;">Aggregate, anonymous. '
+            'No names, no individual answers — just how your whole user base trends. '
+            f'Breakdowns stay hidden until at least {a.get("floor", 20)} people have '
+            'taken the quiz, so a percentage can never point at one person.</div>')
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Users", a.get("total_users", 0))
+    c2.metric("Quiz takers", a.get("quiz_takers", 0))
+    c3.metric("Completion", f'{a.get("completion_rate", 0)}%')
+
+    if a.get("suppressed"):
+        st.info(f"Fewer than {a.get('floor', 20)} people have taken the quiz, so "
+                "detailed breakdowns are hidden to protect individuals. They'll "
+                "appear automatically once there's enough data.")
+        return
+
+    # Archetypes
+    st.html('<div class="hd-h3">Openness archetypes</div>')
+    takers = max(1, a.get("quiz_takers", 1))
+    for name, cnt in a.get("archetypes", []):
+        st.html(_bar_row(name, round(cnt / takers * 100), "var(--sodium)"))
+
+    # Openness histogram
+    st.html('<div class="hd-h3">Openness spread</div>')
+    hist = a.get("openness_hist", [])
+    mx = max(hist) if hist else 0
+    for i, cnt in enumerate(hist):
+        st.html(_bar_row(f"{i*10}–{i*10+9}%", round(cnt / mx * 100) if mx else 0, "var(--guava)"))
+    if a.get("openness_median") is not None:
+        st.caption(f"Median openness: {a['openness_median']}%")
+
+    # Preference prevalence
+    st.html('<div class="hd-h3">What your users are into</div>'
+            '<div class="hd-sub" style="margin-bottom:8px;">Share of all quiz-takers at '
+            'each answer level, per hidden-desire signal. Fantasy, not willingness.</div>')
+    prev = a.get("prevalence", {})
+    for sig, label in matching.DESIRE_LABELS.items():
+        if sig not in prev:
+            continue
+        counts = prev[sig]
+        st.html(f'<div style="font-family:var(--font);font-weight:700;font-size:15px;'
+                f'color:var(--ink);margin:14px 0 4px;">{esc(label)}</div>')
+        for lvl, lvl_label, color in _LEVEL_LABELS:
+            if lvl in counts:
+                st.html(_bar_row(lvl_label, counts[lvl], color))
 
 
 def is_admin(user: dict | None) -> bool:

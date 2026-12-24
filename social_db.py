@@ -479,6 +479,62 @@ def group_admin_stats() -> dict:
     }
 
 
+ANALYTICS_FLOOR = 20   # don't show a breakdown that could finger a handful of people
+
+
+def quiz_analytics() -> dict:
+    """Aggregate, de-identified quiz stats for the admin page. Never returns a
+    user id, a username, or any single person's answers. Breakdowns are
+    suppressed below ANALYTICS_FLOOR quiz-takers so a percentage can't be
+    traced back to an individual."""
+    rows = _fetchall(
+        """SELECT q.user_id, q.result_name, q.openness_pct, q.dim_scores, q.answers
+           FROM quiz_results q
+           JOIN (SELECT user_id, MAX(id) AS mx FROM quiz_results
+                 WHERE quiz_type LIKE 'rbtl_v4_%%' GROUP BY user_id) t
+             ON t.mx = q.id""")
+    takers = len(rows)
+    tot = _fetchone("SELECT COUNT(*) AS n FROM users")
+    total_users = int(tot["n"]) if tot else 0
+    out = {"total_users": total_users, "quiz_takers": takers,
+           "completion_rate": round(takers / total_users * 100) if total_users else 0,
+           "floor": ANALYTICS_FLOOR, "suppressed": takers < ANALYTICS_FLOOR}
+    if out["suppressed"]:
+        return out                     # too few people to break down safely
+
+    # Openness histogram, in tens.
+    hist = [0] * 10
+    opens = []
+    for r in rows:
+        p = r.get("openness_pct")
+        if p is None:
+            continue
+        opens.append(int(p))
+        hist[min(9, int(p) // 10)] += 1
+    out["openness_hist"] = hist
+    out["openness_median"] = sorted(opens)[len(opens) // 2] if opens else None
+
+    # Archetype breakdown.
+    arche = {}
+    for r in rows:
+        name = r.get("result_name") or "—"
+        arche[name] = arche.get(name, 0) + 1
+    out["archetypes"] = sorted(arche.items(), key=lambda kv: -kv[1])
+
+    # Preference prevalence per signal: share of takers at each answer level.
+    levels = (matching.NOT_INTERESTED, matching.CURIOUS,
+              matching.INTERESTED, matching.STRONG, matching.NOT_ASSESSED)
+    prev = {sig: dict.fromkeys(levels, 0) for sig in matching.HD_SIGNAL_TO_QID}
+    for r in rows:
+        classes = _classify_row(_json(r.get("dim_scores"), {}), _json(r.get("answers"), {}))
+        for sig in matching.HD_SIGNAL_TO_QID:
+            prev[sig][classes.get(sig, matching.NOT_ASSESSED)] += 1
+    out["prevalence"] = {
+        sig: {lvl: round(cnt / takers * 100) for lvl, cnt in counts.items()}
+        for sig, counts in prev.items()}
+    return out
+
+
 def admin_close_pod(code: str) -> bool:
     if not ensure_group_tables():
         return False
