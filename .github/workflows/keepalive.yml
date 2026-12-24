@@ -1,0 +1,23 @@
+# Keeps the Streamlit app (and, through it, the TiDB database) warm so visitors
+# don't pay a cold-start resume. Scheduled workflows only run from the repo's
+# DEFAULT branch — if this file isn't on the default branch, the cron won't fire;
+# use an external uptime monitor instead (see docs/performance.md).
+name: keepalive
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may delay a few minutes)
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake the app
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 \
+              "https://hiddenneeds.streamlit.app/?keepalive=1" || true)
+            echo "attempt $i -> HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "app did not return 200; it may have been asleep and is now waking"
