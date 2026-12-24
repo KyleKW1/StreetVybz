@@ -4,7 +4,8 @@
 # Needs the mysql and mysqldump clients, and these variables set in your shell:
 #   SRC_HOST SRC_PORT SRC_USER SRC_PASSWORD SRC_DB
 #   DST_HOST DST_PORT DST_USER DST_PASSWORD DST_DB
-# Optional: SRC_SSL=1 / DST_SSL=1 to require TLS on that host. This needs a MySQL 8 client;
+# Optional: SRC_SSL=1 / DST_SSL=1 to require TLS on that host, and
+# SRC_SSL_CA / DST_SSL_CA with a CA certificate file to verify the server's identity. This needs a MySQL 8 client;
 # MariaDB clients do not accept --ssl-mode.
 #
 # The dump is written to a file in the current folder first, so you keep a backup
@@ -18,6 +19,8 @@ set -euo pipefail
 ssl_src=""; ssl_dst=""
 [ "${SRC_SSL:-}" = "1" ] && ssl_src="--ssl-mode=REQUIRED"
 [ "${DST_SSL:-}" = "1" ] && ssl_dst="--ssl-mode=REQUIRED"
+[ -n "${SRC_SSL_CA:-}" ] && ssl_src="--ssl-mode=VERIFY_CA --ssl-ca=$SRC_SSL_CA"
+[ -n "${DST_SSL_CA:-}" ] && ssl_dst="--ssl-mode=VERIFY_CA --ssl-ca=$DST_SSL_CA"
 
 # MySQL needs --set-gtid-purged=OFF to dump cleanly; MariaDB doesn't know the flag.
 gtid_flag=""
