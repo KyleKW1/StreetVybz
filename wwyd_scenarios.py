@@ -510,11 +510,16 @@ def _fallback_scenarios(n: int, exclude_titles=(), audience: str = "open") -> li
     return [{k: v for k, v in f.items() if k != "who"} for f in picked]
 
 
+# How long the quiz's first screen waits for the background batch before it uses
+# the built-in scenarios. Generating a batch on the spot can take ~30 seconds.
+SCENARIO_WAIT_SECS = 1.5
+
+
 def get_scenarios() -> list:
-    """Return prefetched scenarios for this person's situation if ready, else generate now."""
+    """Prefetched AI scenarios for this person if they're ready in a moment, else built-in ones."""
     profile  = st.session_state.get("wwyd_profile", {})
     audience = _audience(profile)
-    deadline = time.time() + 8
+    deadline = time.time() + SCENARIO_WAIT_SECS
     while time.time() < deadline:
         with _prefetch_lock:
             val = _prefetch_result.get(audience)
@@ -530,12 +535,7 @@ def get_scenarios() -> list:
         _ensure_prefetch_started((audience,))
         return val
 
-    # Fallback: generate now with profile
-    key = st.secrets.get("OPENAI_API_KEY", "")
-    if key:
-        try:
-            return _generate_all_scenarios(key, profile)
-        except Exception:
-            pass
+    # Not ready: start another batch for next time and use the built-in scenarios now.
+    _ensure_prefetch_started((audience,))
     return _fallback_scenarios(SCENARIO_COUNT, audience=audience)
 

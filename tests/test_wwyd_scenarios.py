@@ -44,3 +44,15 @@ def test_get_client_needs_a_key(monkeypatch):
     import pytest
     with pytest.raises(RuntimeError):
         ws._get_client()
+
+
+def test_get_scenarios_does_not_wait_long_when_batch_not_ready(monkeypatch):
+    import time as _t
+    monkeypatch.setattr(ws, "_ensure_prefetch_started", lambda audiences=(): None)
+    monkeypatch.setattr(ws.st, "session_state", {"wwyd_profile": {}}, raising=False)
+    monkeypatch.setitem(ws._prefetch_result, "single", "loading")
+    start = _t.time()
+    out = ws.get_scenarios()
+    assert _t.time() - start < ws.SCENARIO_WAIT_SECS + 1
+    assert len(out) == ws.SCENARIO_COUNT
+    ws._prefetch_result.pop("single", None)
