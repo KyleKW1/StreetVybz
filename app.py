@@ -123,16 +123,16 @@ def _render_auth():
 def _login_page():
     from ui import wordmark
     st.html(f"""
-<div style="max-width:420px; margin:56px auto 36px;">
+<div class="hd-hero">
   {wordmark(xl=True)}
-  <div class="hd-sub" style="font-size:18px; color:var(--ink); margin-top:18px; max-width:30ch;">
-    Link up with people nearby who want what you want.
-  </div>
-  <div class="hd-note" style="margin-top:8px;">18+ only. Meet up for a night out.</div>
+  <div class="hd-hero-line">Meet up tonight with people who <em>want the same.</em></div>
+  <div class="hd-sub">Say what you're after. Link only when you both say yes.</div>
+  <div class="hd-chips"><span class="hd-chip">18+ only</span><span class="hd-chip">Nearby</span><span class="hd-chip">Mutual yes</span></div>
 </div>
 """)
     _, c, _ = st.columns([1, 2, 1])
     with c:
+        st.html('<div class="hd-divider" style="margin-top:28px;">Log in</div>')
         username = st.text_input("Username or email", key="login_username", placeholder="your_username")
         password = st.text_input("Password", type="password", key="login_password")
         st.html("<div style='height:6px'></div>")
@@ -158,7 +158,7 @@ def _login_page():
                         st.error("Wrong username or password.")
                 except Exception as e:
                     st.error(f"Login error: {e}")
-        st.html("<div style='height:8px'></div>")
+        st.html('<div class="hd-divider">New here?</div>')
         if st.button("Create an account", use_container_width=True, key="go_register"):
             st.session_state.page = "register"; st.rerun()
         if st.button("Forgot your password?", key="go_forgot", type="tertiary"):
@@ -171,9 +171,10 @@ def _login_page():
 def _register_page():
     from ui import wordmark
     st.html(f"""
-<div style="max-width:420px; margin:40px auto 24px;">
+<div class="hd-hero" style="margin-top:20px;">
   {wordmark()}
-  <div class="hd-title" style="margin-top:28px;">Create your account</div>
+  <div class="hd-step" style="margin-top:28px;">Step 1 of 2</div>
+  <div class="hd-title">Create your account</div>
   <div class="hd-sub">Your username is the only thing people see until you link.</div>
 </div>
 """)

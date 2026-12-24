@@ -23,9 +23,17 @@ _BASE_CSS = """
   --bg:var(--night); --border:var(--line); --text:var(--ink); --soft:var(--smoke); --muted:var(--dim);
   --lime:var(--sodium); --amber:var(--sodium); --magenta:var(--bulb); --cyan:var(--smoke);
 
-  --radius: 14px;
-  --radius-sm: 10px;
-  --radius-lg: 20px;
+  --radius: 16px;
+  --radius-sm: 12px;
+  --radius-lg: 24px;
+  --field: #120f0c;          /* inputs sit a step darker than cards */
+  --focus: 0 0 0 3px rgba(255,159,46,.28);
+  --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 12px 32px -18px rgba(0,0,0,.9);
+  /* type scale */
+  --t-hero: clamp(40px, 11vw, 60px);
+  --t-title: 28px;
+  --t-body: 15px;
+  --t-small: 13px;
 }
 
 * { box-sizing: border-box; }
@@ -64,7 +72,14 @@ section.main .block-container { padding-bottom: 3rem !important; }
 /* ── Inputs ───────────────────────────────────────────────────── */
 .stTextInput input, .stTextArea textarea, .stNumberInput input {
   font-size: 16px !important;   /* 16px stops iOS zooming into the field */
+  background: var(--field) !important; border-radius: var(--radius-sm) !important;
+  border: 1px solid var(--line) !important; padding: 12px 14px !important;
+  transition: border-color .15s, box-shadow .15s !important;
 }
+.stTextInput input:focus, .stTextArea textarea:focus, .stNumberInput input:focus {
+  border-color: var(--sodium) !important; box-shadow: var(--focus) !important; outline: none !important;
+}
+.stTextInput input::placeholder, .stTextArea textarea::placeholder { color: var(--dim) !important; opacity: 1; }
 [data-testid="stWidgetLabel"] p { font-size: 14px !important; color: var(--smoke) !important; font-weight: 500 !important; }
 
 /* ── Markdown / captions ──────────────────────────────────────── */

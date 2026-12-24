@@ -41,10 +41,11 @@ header[data-testid="stHeader"] :is(button, a, [role="button"], [data-testid="stM
 .hd-brand.xl { font-size:64px; }
 
 /* ── Type ─────────────────────────────────────────────────────── */
-.hd-title { font-family:var(--font); font-weight:800; font-stretch:118%; font-size:30px;
-  letter-spacing:-0.02em; line-height:1.05; color:var(--ink); margin:0 0 6px; }
-.hd-sub   { font-family:var(--font); font-size:15px; color:var(--smoke); line-height:1.5; }
-.hd-h3    { font-family:var(--font); font-weight:700; font-size:15px; color:var(--ink); margin:22px 0 10px; }
+.hd-title { font-family:var(--font); font-weight:800; font-stretch:118%; font-size:var(--t-title);
+  letter-spacing:-0.025em; line-height:1.1; color:var(--ink); margin:0 0 8px; }
+.hd-sub   { font-family:var(--font); font-size:var(--t-body); color:var(--smoke); line-height:1.55; }
+.hd-h3    { font-family:var(--font); font-weight:700; font-size:14px; letter-spacing:.02em; text-transform:uppercase;
+  color:var(--dim); margin:28px 0 12px; }
 .hd-h3 b  { color:var(--sodium); font-weight:700; margin-left:6px; }
 .hd-note  { font-family:var(--font); font-size:13px; color:var(--dim); line-height:1.45; }
 /* old class name, now a plain small label */
@@ -125,11 +126,28 @@ div[class*="st-key-grow_"] { margin-bottom:12px; }
   font-family:var(--font); font-size:16px; color:var(--ink); line-height:1.45; }
 .hd-post-quote .hd-kicker { display:block; margin-bottom:2px; }
 
+/* ── Entry screens (login, sign-up, intro): one calm column with a clear hero ── */
+.hd-hero { max-width:420px; margin:28px auto 8px; }
+.hd-hero-line { font-family:var(--font); font-weight:800; font-stretch:118%; font-size:var(--t-hero);
+  letter-spacing:-0.03em; line-height:1.02; color:var(--ink); margin:26px 0 14px; }
+.hd-hero-line em { font-style:normal; color:var(--sodium); }
+.hd-hero .hd-chips { margin:18px 0 0; }
+.hd-step { font-family:var(--font); font-size:var(--t-small); font-weight:600; color:var(--sodium);
+  letter-spacing:.04em; text-transform:uppercase; margin-bottom:6px; }
+.hd-divider { display:flex; align-items:center; gap:12px; margin:18px 0; font-family:var(--font);
+  font-size:var(--t-small); color:var(--dim); }
+.hd-divider::before, .hd-divider::after { content:""; flex:1; height:1px; background:var(--line); }
+
+/* Primary actions get a little more presence */
+.stButton button[kind="primary"] { min-height:52px !important; font-size:16px !important; }
+.stButton button[kind="secondary"] { min-height:50px !important; }
+.hd-veil, .hd-avatar { box-shadow:var(--shadow); }
+
 /* Rows separated by hairlines instead of boxed cards */
 .hd-row { display:flex; align-items:center; gap:14px; padding:6px 0; min-width:0; }
 .hd-row .hd-title { font-size:20px; font-stretch:112%; margin:0; }
 .hd-rule { height:1px; background:var(--line); margin:4px 0; }
-.hd-panel { background:var(--card); border-radius:var(--radius); padding:18px; }
+.hd-panel { background:var(--card); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); }
 .hd-panel.hot { box-shadow: inset 0 0 0 1px var(--sodium); }
 
 /* Chat */
