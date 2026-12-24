@@ -618,6 +618,10 @@ def save_profile(user_id: int, fields: dict) -> bool:
 @_cached("pool")
 def load_candidate_pool(user_id: int, limit: int = 500) -> list:
     """Visible profiles this user has no block with (the grid shows everyone who fits)."""
+    return _memo(("cand_pool", user_id, limit), lambda: _load_candidate_pool(user_id, limit))
+
+
+def _load_candidate_pool(user_id: int, limit: int) -> list:
     rows = _fetchall(
         """SELECT p.*, u.username FROM profiles p
            JOIN users u ON u.id = p.user_id
@@ -643,6 +647,11 @@ def load_quiz_summaries(user_ids: list) -> dict:
     """Latest Read Between The Lines result per user, reduced to what matching uses."""
     if not user_ids:
         return {}
+    return _memo(("quiz_sum", tuple(sorted(set(user_ids)))),
+                 lambda: _load_quiz_summaries(sorted(set(user_ids))))
+
+
+def _load_quiz_summaries(user_ids: list) -> dict:
     marks = ", ".join(["%s"] * len(user_ids))
     rows = _fetchall(
         f"""SELECT q.user_id, q.result_name, q.openness_pct, q.dim_scores
