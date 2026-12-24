@@ -17,7 +17,8 @@ import json
 import random
 import time
 
-from wwyd_scenarios import _ensure_prefetch_started, _get_client, _safe_json, get_scenarios
+from wwyd_scenarios import (SCENARIO_COUNT, _ensure_prefetch_started, _get_client,
+                            _safe_json, get_scenarios)
 
 """
 Pages/what_would_you_do.py
@@ -593,39 +594,52 @@ def render_start():
         st.warning("You're not logged in, so results won't save to your profile.")
 
 
+    n_scen = SCENARIO_COUNT
+    n_hd = len(HIDDEN_DESIRE_QUESTIONS)
+    steps = [
+        ("Scenarios", f"{n_scen} situations, new every time. Pick what you'd actually do, "
+                      "then see how everyone else answered, anonymously."),
+        ("Hidden desires", f"{n_hd} statements, from curious to the things most people never "
+                           "say out loud. The last one is your deepest."),
+        ("Your profile", "Every category scored against your answers, with a one-line read. "
+                         "You choose what goes on your profile."),
+    ]
+    cards = "".join(
+        f'<div class="hd-step-card"><span class="hd-step-n">{i}</span>'
+        f'<div><div class="hd-step-t">{t}</div><div class="hd-step-d">{d}</div></div></div>'
+        for i, (t, d) in enumerate(steps, 1))
     st.html("""
-<ol class="hd" style="list-style:none; padding:0; margin:0 0 18px; counter-reset:phase;">
-  <li style="display:flex; gap:14px; padding:12px 0; border-top:1px solid var(--line);">
-    <b style="font-size:15px; color:var(--bulb); min-width:14px;">1</b>
-    <div><div class="hd-h3" style="margin:0 0 2px;">Scenarios</div>
-      <div class="hd-sub">Seven situations, new every time. Pick what you'd actually do, then see how
-      everyone else answered, anonymously.</div></div>
-  </li>
-  <li style="display:flex; gap:14px; padding:12px 0; border-top:1px solid var(--line);">
-    <b style="font-size:15px; color:var(--bulb); min-width:14px;">2</b>
-    <div><div class="hd-h3" style="margin:0 0 2px;">Hidden desires</div>
-      <div class="hd-sub">Ten statements, from curious to the things most people never say out loud.
-      The last one is your deepest.</div></div>
-  </li>
-  <li style="display:flex; gap:14px; padding:12px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line);">
-    <b style="font-size:15px; color:var(--bulb); min-width:14px;">3</b>
-    <div><div class="hd-h3" style="margin:0 0 2px;">Your profile</div>
-      <div class="hd-sub">Every category scored against your answers, with a one-line read. You choose
-      what goes on your profile.</div></div>
-  </li>
-</ol>
-<div class="hd-note" style="margin-bottom:16px;">18+ only. Your links who took it too see your result.</div>
-""")
-    # One question, so the scenarios fit your situation. Gender and who you're into
-    # come from your Hidden profile rather than being asked again.
-    rel_opts = {"single": "Single", "dating": "Seeing someone casually", "partnered": "In a relationship",
+<style>
+.hd-steps { display:flex; flex-direction:column; gap:9px; margin:4px 0 14px; }
+.hd-step-card { display:flex; gap:13px; align-items:flex-start; background:var(--card);
+  border-radius:16px; padding:14px 15px; }
+.hd-step-n { flex:0 0 26px; height:26px; border-radius:50%; background:var(--bulb); color:#fff;
+  font-family:var(--font); font-weight:800; font-size:14px; display:flex; align-items:center;
+  justify-content:center; margin-top:1px; }
+.hd-step-t { font-family:var(--font); font-weight:700; font-size:16px; color:var(--ink); margin-bottom:2px; }
+.hd-step-d { font-family:var(--font); font-size:13.5px; line-height:1.4; color:var(--smoke); }
+.hd-note-row { display:flex; gap:8px; align-items:center; font-family:var(--font); font-size:13px;
+  color:var(--dim); margin:0 0 20px; }
+.hd-note-row b { color:var(--bulb); font-weight:700; }
+/* Status picker: a tidy 2-up grid instead of six stacked bars */
+div.st-key-relpick div[data-testid="stRadioGroup"] { display:grid !important;
+  grid-template-columns:1fr 1fr; gap:9px !important; }
+div.st-key-relpick label[data-testid="stRadioOption"] { margin:0 !important; }
+div.st-key-relpick label[data-testid="stRadioOption"] div[data-testid="stMarkdownContainer"] { min-width:0; }
+</style>
+""" + f'<div class="hd-steps">{cards}</div>'
+      '<div class="hd-note-row"><b>18+</b><span>Private by default. Only the links who took it '
+      'too ever see your result.</span></div>')
+    rel_opts = {"single": "Single", "dating": "Seeing someone", "partnered": "In a relationship",
                 "married": "Married", "poly": "Poly / open", "complicated": "It's complicated"}
-    st.html('<div style="font-family:var(--font); font-size:16px; color:var(--text); '
-            'margin:6px 0 2px;">One question first: are you seeing anyone?</div>'
-            '<div style="font-family:var(--font); font-size:12px; color:var(--muted); '
-            'margin-bottom:6px;">So the scenarios fit your life. Only used for this quiz.</div>')
-    rel = st.radio("Are you seeing anyone?", list(rel_opts), index=None, label_visibility="collapsed",
-                   format_func=rel_opts.get, key="start_rel")
+    st.html('<div style="font-family:var(--font); font-weight:700; font-size:18px; color:var(--ink); '
+            'margin:4px 0 2px;">First — are you seeing anyone?</div>'
+            '<div style="font-family:var(--font); font-size:13px; color:var(--dim); '
+            'margin-bottom:10px;">So the scenarios fit your life. Only used for this quiz.</div>')
+    with st.container(key="relpick"):
+        rel = st.radio("Are you seeing anyone?", list(rel_opts), index=None, label_visibility="collapsed",
+                       format_func=rel_opts.get, key="start_rel")
+    st.html("<div style='height:6px'></div>")
     if st.button("Begin", use_container_width=True, type="primary", key="start_btn", disabled=rel is None):
         _wipe()
         init_state()
