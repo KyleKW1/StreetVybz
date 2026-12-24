@@ -105,12 +105,16 @@ HIDDEN_DESIRE_QUESTIONS = [
      "text": "A stranger, a specific place — a hotel bar, a dark dance floor, a late flight — and in your head it's already gone all the way before you've said a word."},
     {"id": "hd_10", "signal": "exhib_active", "tier": 2,
      "text": "The idea of being watched — someone seeing you undress, or seeing you mid-sex — turns you on more than you'd admit to anyone you know."},
+    {"id": "hd_13", "signal": "voyeur_active", "tier": 2,
+     "text": "Being the one who watches — two people who forgot you were there, or someone putting on a show just for you — pulls at you more than you let on."},
 
     # Tier 3 — the ones people don't say out loud
     {"id": "hd_07", "signal": "dom_active", "tier": 3,
      "text": "You've fantasised about being completely in charge of someone's pleasure — setting the pace, making them wait, deciding when they finally get to finish."},
     {"id": "hd_08", "signal": "sub_active", "tier": 3,
      "text": "You've thought about someone taking over completely — pinning you down, deciding what happens to your body, and you just letting them."},
+    {"id": "hd_15", "signal": "power_dynamic", "tier": 3,
+     "text": "It's not just the act — it's the power in it. Being obeyed, or obeying; the rule, the permission, the 'not yet.' That's the part that stays with you."},
     {"id": "hd_12", "signal": "group_sex", "tier": 3,
      "text": "You've pictured sex with more than one person at once — not as a joke, as a detailed scene you've replayed."},
 
@@ -121,6 +125,8 @@ HIDDEN_DESIRE_QUESTIONS = [
      "text": "There's a fantasy you've never told a single partner. Not because it's wrong — because saying it would mean admitting how much you want it."},
 
     # Tier 5 — your deepest fantasy
+    {"id": "hd_16", "signal": "taboo_fixation", "tier": 5,
+     "text": "There's one specific thing your mind keeps going back to — the same detail, the same moment — long after other things have faded. You know exactly what it is."},
     {"id": "hd_14", "signal": "elaborated_fantasy", "tier": 5,
      "text": "Your deepest fantasy is already fully written — who it's with, where it happens, what happens first — and if the right person asked, you'd tell them tonight."},
 ]
@@ -142,9 +148,12 @@ HD_OPT_IDS    = [oid   for oid, _, _ in HD_OPTS]
 
 PHASE_TRANSITIONS = {
     "to_hidden_desires": [
-        "Phase 1 read how you react to situations. Phase 2 goes after what you actually want.",
-        "The scenarios showed your surface. What comes next goes to what you haven't named.",
-        "You answered the situations. Now it gets personal.",
+        "Phase 1 read how you react. Phase 2 goes after what you actually want. "
+        "Nobody sees a single answer — only you, and only you decide what's ever shared.",
+        "The scenarios showed your surface. What comes next goes deeper, one step at a "
+        "time. It's private by default; honesty here is just for you.",
+        "You answered the situations. Now it gets personal — and it stays yours. "
+        "The more honest you are, the more it has to work with.",
     ],
     "to_profile": [
         "You answered everything. Now it gets put together.",
@@ -244,6 +253,8 @@ _SIGNAL_CATEGORY_MAP = {
     # D1 fix: exhib_active is "being watched" (exhibitionism). "Voyeur" is the
     # watching side — the opposite — so it must not boost off this signal.
     "exhib_active":         ["Public", "Webcam", "Striptease"],
+    "voyeur_active":        ["Voyeur", "Public", "Webcam"],
+    "power_dynamic":        ["Bondage", "Rough Sex", "Role Play"],
     "secret_fantasy":       ["Fetish", "Role Play", "Cosplay", "Toys"],
     "group_sex":            ["Threesome", "Orgy", "Gangbang", "Party"],
     "taboo_fixation":       ["Fetish", "Feet"],

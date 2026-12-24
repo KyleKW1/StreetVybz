@@ -59,14 +59,16 @@ a misread of the JSON — both resolvable by pasting the row.
 inflates "Voyeur" recommendations for exhibitionists.
 **Fix:** drop "Voyeur" from the `exhib_active` mapping. (Applied.)
 
-### D2 — No voyeurism signal exists at all
-There is a `exhib_active` signal (being watched) but **no voyeurism
-signal** (wanting to watch). The quiz never asks it. So the classic
-watch↔be-watched complement **cannot be evaluated from quiz data**.
-**Handling:** the comparison reports voyeurism as *Not assessed* and says
-the watch/be-watched complement can't be judged — it does not guess.
-(A future quiz version could add one question; out of scope here, since we
-must not make people retake anything.)
+### D2 — No voyeurism signal existed → RESOLVED
+There was a `exhib_active` signal (being watched) but **no voyeurism
+signal** (wanting to watch), so the watch↔be-watched complement couldn't be
+evaluated.
+**Fix:** added question `hd_13` (signal `voyeur_active`) mapped to the
+`Voyeur` category, plus a `(exhib_active, voyeur_active)` complement. The
+group comparison now assesses voyeurism directly and surfaces a
+"watch ↔ be watched" complement (3+ pods only, aggregate, no attribution).
+Users whose latest result predates `hd_13` still read *not assessed* for
+voyeurism — never inferred.
 
 ### D3 — Answer strength is thrown away before comparison
 `Pages/what_would_you_do.py::_hd_signal_str` stores signals as

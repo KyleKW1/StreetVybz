@@ -15,13 +15,15 @@ def test_exhibitionism_does_not_feed_voyeur_category():
             assert c in valid, f"{sig} maps to unknown category {c!r}"
 
 
-def test_no_distinct_voyeurism_signal_exists():
-    # D2: documents that voyeurism (watching) is not captured by any question,
-    # so the group feature must report it as "not assessed", never inferred.
+def test_voyeurism_and_exhibitionism_are_distinct_signals():
+    # D2 resolved: voyeurism (watching) now has its own question, separate from
+    # exhibitionism (being watched), and each maps to the correct category.
     wwyd = importlib.import_module("Pages.what_would_you_do")
     signals = {q["signal"] for q in wwyd.HIDDEN_DESIRE_QUESTIONS}
-    assert "exhib_active" in signals          # being watched is captured
-    assert not any("voyeur" in s for s in signals)  # watching is not
+    assert "exhib_active" in signals and "voyeur_active" in signals
+    m = wwyd._SIGNAL_CATEGORY_MAP
+    assert "Voyeur" in m["voyeur_active"]      # watching → Voyeur
+    assert "Voyeur" not in m["exhib_active"]   # being watched ≠ Voyeur
 
 
 def test_openness_is_simple_points_ratio():

@@ -191,7 +191,7 @@ def _jaccard(a, b):
 
 
 # Opposite halves that fit together — read between the lines
-_COMPLEMENTS = [("dom_active", "sub_active")]
+_COMPLEMENTS = [("dom_active", "sub_active"), ("exhib_active", "voyeur_active")]
 
 
 def desires_fit(mq: dict, tq: dict) -> bool:
@@ -212,6 +212,7 @@ DESIRE_LABELS = {
     "sub_active":           "Giving up control",
     "taboo_arousal":        "Taboo turn-ons",
     "exhib_active":         "Being watched",
+    "voyeur_active":        "Watching",
     "secret_fantasy":       "An untold fantasy",
     "group_sex":            "More than two",
     "taboo_fixation":       "A guilty-pleasure category",
@@ -267,10 +268,10 @@ _POSITIVE = (INTERESTED, STRONG)
 # HIDDEN_DESIRE_QUESTIONS; tests/test_group_compat.py checks they stay in sync).
 HD_SIGNAL_TO_QID = {
     "desired_intensity": "hd_02", "verbal_arousal": "hd_01",
-    "stranger_fantasy": "hd_06", "exhib_active": "hd_10",
-    "dom_active": "hd_07", "sub_active": "hd_08", "group_sex": "hd_12",
-    "taboo_arousal": "hd_09", "secret_fantasy": "hd_11",
-    "elaborated_fantasy": "hd_14",
+    "stranger_fantasy": "hd_06", "exhib_active": "hd_10", "voyeur_active": "hd_13",
+    "dom_active": "hd_07", "sub_active": "hd_08", "power_dynamic": "hd_15",
+    "group_sex": "hd_12", "taboo_arousal": "hd_09", "secret_fantasy": "hd_11",
+    "taboo_fixation": "hd_16", "elaborated_fantasy": "hd_14",
 }
 
 # The categories the spec asks for, each tied to what (if anything) can source it.
@@ -278,7 +279,7 @@ GROUP_CATEGORIES = [
     ("group_sex",       "Group sex & threesomes",        "group_sex"),
     ("exhibitionism",   "Exhibitionism (being watched)", "exhib_active"),
     ("control",         "Control & roles",               ("dom_active", "sub_active")),
-    ("voyeurism",       "Voyeurism (watching)",          None),
+    ("voyeurism",       "Voyeurism (watching)",          "voyeur_active"),
     ("partner_sharing", "Partner sharing",               None),
     ("group_config",    "Group configuration",           None),
 ]
@@ -355,6 +356,17 @@ def group_compatibility(profiles: list[dict]) -> dict:
                 [classify_answer_class(p, source) for p in with_quiz], reveal)
         rows.append({"key": key, "label": label, "status": status,
                      "note": _CATEGORY_NOTES.get(status, "")})
+    # Watch ↔ be-watched: a complement across two different people (3+ only).
+    if reveal and len(with_quiz) >= 3:
+        watch = [i for i, p in enumerate(with_quiz)
+                 if classify_answer_class(p, "voyeur_active") in _POSITIVE]
+        shown = [i for i, p in enumerate(with_quiz)
+                 if classify_answer_class(p, "exhib_active") in _POSITIVE]
+        if watch and shown and set(watch) != set(shown):
+            rows.append({"key": "watch_be_watched", "label": "Watch ↔ be watched",
+                         "status": "complementary",
+                         "note": "Someone likes to watch and someone likes to be "
+                                 "watched. (Not saying who.)"})
     return {
         "participants": n,
         "with_quiz": len(with_quiz),

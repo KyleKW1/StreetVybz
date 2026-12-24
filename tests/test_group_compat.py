@@ -39,12 +39,30 @@ def test_incomplete_when_someone_missing_the_signal():
     assert _cat(res, "group_sex")["status"] == "incomplete"
 
 
-def test_voyeurism_and_sharing_always_not_assessed():
+def test_sharing_and_config_always_not_assessed():
+    # These have no quiz question, so they can never be inferred.
     res = M.group_compatibility([_p(group_sex="interested"), _p(group_sex="interested"),
                                  _p(group_sex="interested")])
-    assert _cat(res, "voyeurism")["status"] == "not_assessed"
     assert _cat(res, "partner_sharing")["status"] == "not_assessed"
     assert _cat(res, "group_config")["status"] == "not_assessed"
+
+
+def test_voyeurism_is_now_assessable():
+    res = M.group_compatibility([_p(voyeur_active="interested"),
+                                 _p(voyeur_active="strong"),
+                                 _p(voyeur_active="interested")])
+    assert _cat(res, "voyeurism")["status"] == "mutual_interest"
+
+
+def test_watch_be_watched_complement_three_plus_only():
+    trio = M.group_compatibility([_p(voyeur_active="strong", exhib_active="not_interested"),
+                                  _p(voyeur_active="not_interested", exhib_active="strong"),
+                                  _p(voyeur_active="not_interested", exhib_active="not_interested")])
+    assert any(c["key"] == "watch_be_watched" and c["status"] == "complementary"
+               for c in trio["categories"])
+    pair = M.group_compatibility([_p(voyeur_active="strong", exhib_active="not_interested"),
+                                  _p(voyeur_active="not_interested", exhib_active="strong")])
+    assert not any(c["key"] == "watch_be_watched" for c in pair["categories"])
 
 
 def test_willingness_never_inferred():
