@@ -822,8 +822,11 @@ def get_match(match_id: int, user_id: int) -> dict | None:
 
 @_cached("has_match")
 def has_match(user_id: int) -> bool:
-    return bool(_fetchone("SELECT 1 AS x FROM matches WHERE user_a = %s OR user_b = %s LIMIT 1",
-                          (user_id, user_id)))
+    # Hit on every render by the nav bar (Tonight lock); memoize so warm taps
+    # don't re-query for users who have no match yet.
+    return _memo(("has_match", user_id), lambda: bool(_fetchone(
+        "SELECT 1 AS x FROM matches WHERE user_a = %s OR user_b = %s LIMIT 1",
+        (user_id, user_id))))
 
 
 def _save_qa(match_id: int, user_id: int, kind: str, items: list) -> bool:
@@ -1042,8 +1045,9 @@ def delete_post(user_id: int) -> bool:
 
 
 def my_post(user_id: int) -> dict | None:
-    return _fetchone("SELECT id, body, created_at FROM posts WHERE user_id = %s AND night = %s",
-                     (user_id, tonight()))
+    return _memo(("my_post", user_id), lambda: _fetchone(
+        "SELECT id, body, created_at FROM posts WHERE user_id = %s AND night = %s",
+        (user_id, tonight())))
 
 
 @_cached("posts")
