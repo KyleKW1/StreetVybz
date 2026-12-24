@@ -264,7 +264,7 @@ def ensure_tables():
             room_code       VARCHAR(6) NOT NULL PRIMARY KEY,
             host_id         INT NOT NULL,
             host_username   VARCHAR(128) NOT NULL,
-            players         JSON NOT NULL DEFAULT ('[]'),
+            players         JSON NOT NULL,
             mode            VARCHAR(16) NOT NULL DEFAULT 'regular',
             status          VARCHAR(16) NOT NULL DEFAULT 'waiting',
             created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
