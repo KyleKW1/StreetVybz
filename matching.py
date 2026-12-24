@@ -244,6 +244,146 @@ def quiz_match(mq: dict, tq: dict) -> int | None:
     return round(100 * sum(w * s for w, s in parts) / sum(w for w, _ in parts))
 
 
+# ─── GROUP COMPATIBILITY (all-parties-opt-in, aggregate only) ─────────────────
+#
+# Design rules, straight from docs/quiz_scoring_review.md:
+#  • The quiz measures FANTASY/arousal, never willingness to act — so a "yes"
+#    is shared fantasy, and expressed willingness is always "not assessed".
+#  • Output is AGGREGATE ONLY. No answer is ever attributed to a named person.
+#  • Asymmetric signals (complementary control, a boundary conflict) are only
+#    revealed for pods of 3+, where "someone in the group" can't be pinned to
+#    one identifiable other person the way it could in a pair.
+#  • Categories with no supporting question (voyeurism, partner sharing, group
+#    configuration) are reported "not assessed", never inferred.
+
+# How a recorded hidden-desire answer classifies (from answers.phase2).
+NOT_INTERESTED, CURIOUS, INTERESTED, STRONG, NOT_ASSESSED = (
+    "not_interested", "curious", "interested", "strong", "not_assessed")
+_ANSWER_CLASS = {"nope": NOT_INTERESTED, "maybe": CURIOUS,
+                 "yes": INTERESTED, "strongly": STRONG}
+_POSITIVE = (INTERESTED, STRONG)
+
+# signal → the hidden-desire question id that records it (mirrors
+# HIDDEN_DESIRE_QUESTIONS; tests/test_group_compat.py checks they stay in sync).
+HD_SIGNAL_TO_QID = {
+    "desired_intensity": "hd_02", "verbal_arousal": "hd_01",
+    "stranger_fantasy": "hd_06", "exhib_active": "hd_10",
+    "dom_active": "hd_07", "sub_active": "hd_08", "group_sex": "hd_12",
+    "taboo_arousal": "hd_09", "secret_fantasy": "hd_11",
+    "elaborated_fantasy": "hd_14",
+}
+
+# The categories the spec asks for, each tied to what (if anything) can source it.
+GROUP_CATEGORIES = [
+    ("group_sex",       "Group sex & threesomes",        "group_sex"),
+    ("exhibitionism",   "Exhibitionism (being watched)", "exhib_active"),
+    ("control",         "Control & roles",               ("dom_active", "sub_active")),
+    ("voyeurism",       "Voyeurism (watching)",          None),
+    ("partner_sharing", "Partner sharing",               None),
+    ("group_config",    "Group configuration",           None),
+]
+
+
+def classify_answer(answer) -> str:
+    """One recorded phase-2 answer → a classification. Unknown/missing = not assessed."""
+    return _ANSWER_CLASS.get(answer, NOT_ASSESSED)
+
+
+def _single_status(classes: list[str], reveal_asymmetry: bool) -> str:
+    """Aggregate status for one signal across the pod. `classes` is one entry
+    per participant; order carries no identity."""
+    if not classes or any(c == NOT_ASSESSED for c in classes):
+        return "incomplete"          # at least one person hasn't recorded this
+    pos = [c for c in classes if c in _POSITIVE]
+    no  = [c for c in classes if c == NOT_INTERESTED]
+    cur = [c for c in classes if c == CURIOUS]
+    if len(pos) == len(classes):
+        return "mutual_interest"
+    if not no and (cur or pos):
+        return "shared_curiosity"    # nobody's a no; at least one only-curious
+    if no and pos:
+        return "boundary_conflict" if reveal_asymmetry else "no_mutual"
+    if len(no) == len(classes):
+        return "mutual_pass"         # everyone's out — a clear shared boundary
+    return "no_mutual"
+
+
+def _control_status(profiles: list[dict], reveal_asymmetry: bool) -> str:
+    """dom/sub is special: opposite answers are complementary, not a mismatch."""
+    dom = [classify_answer_class(p, "dom_active") for p in profiles]
+    sub = [classify_answer_class(p, "sub_active") for p in profiles]
+    if any(c == NOT_ASSESSED for c in dom + sub):
+        return "incomplete"
+    doms = [i for i, c in enumerate(dom) if c in _POSITIVE]
+    subs = [i for i, c in enumerate(sub) if c in _POSITIVE]
+    # complementary = someone wants to take control AND a *different* person
+    # wants to give it up. Only safe to reveal in a pod of 3+.
+    if reveal_asymmetry and doms and subs and set(doms) != set(subs):
+        return "complementary"
+    if doms and len(doms) == len(profiles):
+        return "mutual_interest"     # everyone wants to take control (a clash to talk out)
+    if subs and len(subs) == len(profiles):
+        return "mutual_interest"
+    if doms or subs:
+        return "shared_curiosity" if not reveal_asymmetry else "present"
+    return "no_mutual"
+
+
+def classify_answer_class(profile: dict, signal: str) -> str:
+    """Pull one participant's pre-computed class for a signal (default not assessed)."""
+    return (profile.get("signals") or {}).get(signal, NOT_ASSESSED)
+
+
+def group_compatibility(profiles: list[dict]) -> dict:
+    """Compare 2+ participants' quiz profiles. Aggregate only — no attribution.
+
+    Each profile is {"signals": {signal: classification}} as built by
+    social_db.group_profiles(). Returns per-category statuses plus the standing
+    caveats the audit requires.
+    """
+    n = len(profiles)
+    reveal = n >= 3                      # asymmetric facts only safe for 3+
+    with_quiz = [p for p in profiles if p.get("has_quiz")]
+    rows = []
+    for key, label, source in GROUP_CATEGORIES:
+        if len(with_quiz) < 2 or source is None:
+            status = "not_assessed"
+        elif isinstance(source, tuple):
+            status = _control_status(with_quiz, reveal)
+        else:
+            status = _single_status(
+                [classify_answer_class(p, source) for p in with_quiz], reveal)
+        rows.append({"key": key, "label": label, "status": status,
+                     "note": _CATEGORY_NOTES.get(status, "")})
+    return {
+        "participants": n,
+        "with_quiz": len(with_quiz),
+        "categories": rows,
+        # Per the audit: willingness is never inferred from this quiz.
+        "willingness": {"status": "not_assessed",
+                        "note": "The quiz measures fantasy, not willingness. "
+                                "Whether anyone acts is a conversation to have, "
+                                "not something scored here."},
+        "caveat": "These are overlaps in fantasy, shown without saying who "
+                  "answered what. A shared fantasy is not consent or a plan.",
+    }
+
+
+_CATEGORY_NOTES = {
+    "mutual_interest":  "All of you are drawn to this.",
+    "complementary":    "Opposite sides that fit — someone to take the lead, "
+                        "someone to follow. (Not saying who.)",
+    "shared_curiosity": "Curiosity here, no clear no.",
+    "present":          "Shows up for some of you — worth a conversation.",
+    "boundary_conflict":"At least one yes and at least one no. A boundary to "
+                        "talk through before anything.",
+    "mutual_pass":      "Everyone's a no here. A clear shared boundary.",
+    "no_mutual":        "No shared interest established.",
+    "incomplete":       "Not everyone has recorded this yet.",
+    "not_assessed":     "The quiz doesn't ask about this — talk about it directly.",
+}
+
+
 def similarity(me: dict, them: dict) -> tuple[int, list[str]]:
     """Returns (0–100 heat score, short human reasons): 65% quiz, 35% lifestyle.
 

@@ -247,6 +247,245 @@ def _json(v, default=None):
         return default
 
 
+# ─── GROUP COMPATIBILITY: pods, pool, reveal (all opt-in, aggregate only) ─────
+
+import secrets as _secrets
+
+import matching
+
+_POD_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+_GROUP_DDL = [
+    # A pod is one group comparison. Every member joins by their own action and
+    # authorises their own latest quiz result for THIS comparison only.
+    """CREATE TABLE IF NOT EXISTS compat_pods (
+        id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+        code       VARCHAR(8) NOT NULL UNIQUE,
+        creator_id INT NOT NULL,
+        status     VARCHAR(16) DEFAULT 'open',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        expires_at DATETIME NOT NULL,
+        INDEX idx_pod_code (code)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS compat_pod_members (
+        pod_id        BIGINT NOT NULL,
+        user_id       INT NOT NULL,
+        quiz_id       BIGINT,
+        authorized_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (pod_id, user_id),
+        INDEX idx_pod_member_user (user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    # Voluntary matching pool: a flag you can switch off any time.
+    """CREATE TABLE IF NOT EXISTS compat_pool (
+        user_id   INT PRIMARY KEY,
+        joined_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+]
+
+_group_tables_ready = False
+
+
+def ensure_group_tables() -> bool:
+    global _group_tables_ready
+    if _group_tables_ready:
+        return True
+    def q(conn):
+        cur = conn.cursor()
+        for ddl in _GROUP_DDL:
+            cur.execute(ddl)
+        conn.commit()
+        cur.close()
+        return True
+    ok = bool(_run(q, False))
+    _group_tables_ready = ok
+    return ok
+
+
+def _latest_quiz_id(user_id: int):
+    r = _fetchone(
+        """SELECT id FROM quiz_results
+           WHERE user_id = %s AND quiz_type LIKE 'rbtl_v4_%%'
+           ORDER BY id DESC LIMIT 1""", (user_id,))
+    return r["id"] if r else None
+
+
+def _classify_row(dims: dict, answers: dict) -> dict:
+    """One quiz row → {signal: classification} from DIRECT phase-2 answers.
+
+    Prefers the full answer map (keeps curiosity and explicit 'no'); falls back
+    to the lossy hd_signals string (yes/strongly only) for older rows.
+    """
+    phase2 = (answers or {}).get("phase2") if isinstance(answers, dict) else None
+    out = {}
+    if isinstance(phase2, dict) and phase2:
+        for sig, qid in matching.HD_SIGNAL_TO_QID.items():
+            if qid in phase2:
+                out[sig] = matching.classify_answer(phase2.get(qid))
+        if out:
+            return out
+    raw = (dims or {}).get("hd_signals") or ""
+    if raw not in ("", "none"):
+        for part in raw.split(","):
+            name = part.split(":")[0].strip()
+            if name:
+                out[name] = matching.INTERESTED
+    return out
+
+
+def group_profiles(members: list[dict]) -> list[dict]:
+    """members: [{user_id, quiz_id}]. Returns aggregate-ready profiles; the quiz
+    is pinned to the id captured at join, so retaking later can't change a pod."""
+    ids = [m["quiz_id"] for m in members if m.get("quiz_id")]
+    rows = {}
+    if ids:
+        marks = ", ".join(["%s"] * len(ids))
+        for r in _fetchall(f"SELECT id, dim_scores, answers FROM quiz_results "
+                           f"WHERE id IN ({marks})", tuple(ids)):
+            rows[r["id"]] = r
+    profiles = []
+    for m in members:
+        r = rows.get(m.get("quiz_id"))
+        signals = _classify_row(_json(r.get("dim_scores"), {}),
+                                _json(r.get("answers"), {})) if r else {}
+        profiles.append({"signals": signals, "has_quiz": bool(signals)})
+    return profiles
+
+
+def create_pod(creator_id: int) -> str | None:
+    if not ensure_group_tables():
+        return None
+    qid = _latest_quiz_id(creator_id)
+    for _ in range(10):
+        code = "".join(_secrets.choice(_POD_CODE_ALPHABET) for _ in range(6))
+        pod_id = _write(
+            """INSERT INTO compat_pods (code, creator_id, expires_at)
+               VALUES (%s, %s, DATE_ADD(NOW(), INTERVAL 7 DAY))""",
+            (code, creator_id))
+        if pod_id is not None:
+            row = _fetchone("SELECT id FROM compat_pods WHERE code = %s", (code,))
+            if row:
+                _write("""INSERT INTO compat_pod_members (pod_id, user_id, quiz_id)
+                          VALUES (%s, %s, %s)""", (row["id"], creator_id, qid))
+                return code
+    return None
+
+
+def get_pod(code: str) -> dict | None:
+    if not code:
+        return None
+    pod = _fetchone(
+        """SELECT id, code, creator_id, status, (expires_at > NOW()) AS is_live
+           FROM compat_pods WHERE code = %s""", (code.strip().upper(),))
+    if not pod:
+        return None
+    members = _fetchall(
+        """SELECT m.user_id, m.quiz_id, u.username
+           FROM compat_pod_members m JOIN users u ON u.id = m.user_id
+           WHERE m.pod_id = %s ORDER BY m.authorized_at""", (pod["id"],))
+    profs = group_profiles(members)
+    for mem, p in zip(members, profs):
+        mem["has_quiz"] = p["has_quiz"]
+    pod["members"] = members
+    pod["is_live"] = bool(pod.get("is_live"))
+    return pod
+
+
+def join_pod(code: str, user_id: int) -> tuple[bool, str | None]:
+    """Explicitly authorise your own latest quiz for this one comparison."""
+    pod = get_pod(code)
+    if not pod or not pod["is_live"] or pod["status"] != "open":
+        return False, "That code doesn't exist or has expired."
+    if any(m["user_id"] == user_id for m in pod["members"]):
+        return True, None
+    if len(pod["members"]) >= 4:
+        return False, "This group is full (4 people)."
+    qid = _latest_quiz_id(user_id)
+    n = _write("""INSERT IGNORE INTO compat_pod_members (pod_id, user_id, quiz_id)
+                  VALUES (%s, %s, %s)""", (pod["id"], user_id, qid))
+    return (True, None) if n else (False, "Couldn't join. Try again.")
+
+
+def leave_pod(code: str, user_id: int) -> bool:
+    """Revoke your authorisation. If the creator leaves, the pod is closed."""
+    pod = get_pod(code)
+    if not pod:
+        return False
+    _write("DELETE FROM compat_pod_members WHERE pod_id = %s AND user_id = %s",
+           (pod["id"], user_id))
+    if user_id == pod["creator_id"]:
+        _write("UPDATE compat_pods SET status = 'closed' WHERE id = %s", (pod["id"],))
+    return True
+
+
+def pod_result(code: str, viewer_id: int) -> dict | None:
+    """Aggregate comparison — only for a member of the pod."""
+    pod = get_pod(code)
+    if not pod:
+        return None
+    if not any(m["user_id"] == viewer_id for m in pod["members"]):
+        return None                       # not your pod: no access
+    result = matching.group_compatibility(group_profiles(pod["members"]))
+    result["aliases"] = [m["username"] for m in pod["members"]]
+    result["ready"] = result["with_quiz"] >= 2
+    return result
+
+
+# ── Voluntary matching pool ───────────────────────────────────────────────────
+
+def in_pool(user_id: int) -> bool:
+    return ensure_group_tables() and bool(
+        _fetchone("SELECT 1 AS x FROM compat_pool WHERE user_id = %s", (user_id,)))
+
+
+def set_pool(user_id: int, joined: bool) -> bool:
+    if not ensure_group_tables():
+        return False
+    if joined:
+        return _write("INSERT IGNORE INTO compat_pool (user_id) VALUES (%s)",
+                      (user_id,)) is not None
+    return _write("DELETE FROM compat_pool WHERE user_id = %s", (user_id,)) is not None
+
+
+def pool_size() -> int:
+    if not ensure_group_tables():
+        return 0
+    r = _fetchone("SELECT COUNT(*) AS n FROM compat_pool")
+    return int(r["n"]) if r else 0
+
+
+# ── Admin: aggregate only. Never returns an individual's answers. ─────────────
+
+def group_admin_stats() -> dict:
+    """Counts and distributions for the admin page. No per-person preferences."""
+    if not ensure_group_tables():
+        return {}
+    def one(sql, p=()):
+        r = _fetchone(sql, p)
+        return int(next(iter(r.values()))) if r else 0
+    pods_open = one("SELECT COUNT(*) AS n FROM compat_pods WHERE status='open' AND expires_at>NOW()")
+    pods_total = one("SELECT COUNT(*) AS n FROM compat_pods")
+    revealed = one("""SELECT COUNT(*) AS n FROM (
+                        SELECT pod_id FROM compat_pod_members
+                        GROUP BY pod_id HAVING COUNT(*) >= 2) t""")
+    sizes = _fetchall("""SELECT c AS size, COUNT(*) AS pods FROM (
+                           SELECT pod_id, COUNT(*) AS c FROM compat_pod_members
+                           GROUP BY pod_id) t GROUP BY c ORDER BY c""")
+    return {
+        "pool_size": pool_size(),
+        "pods_open": pods_open,
+        "pods_total": pods_total,
+        "pods_with_2plus": revealed,
+        "size_distribution": [(int(r["size"]), int(r["pods"])) for r in sizes],
+    }
+
+
+def admin_close_pod(code: str) -> bool:
+    if not ensure_group_tables():
+        return False
+    return _write("UPDATE compat_pods SET status='closed' WHERE code=%s",
+                  (code.strip().upper(),)) is not None
+
+
 def ensure_social_tables() -> bool:
     def q(conn):
         cur = conn.cursor()
