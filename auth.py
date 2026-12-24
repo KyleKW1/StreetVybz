@@ -196,8 +196,8 @@ CSS = """
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg:#150f18; --card:#221a27; --border:#3a2e40;
-  --lime:#ff6b57; --text:#f8f0f3; --muted:#a08fa3; --soft:#c2b2c4;
+  --bg:#070709; --card:#12141c; --border:#262a36;
+  --lime:#38e0ff; --text:#eef0f5; --muted:#7e8596; --soft:#9aa3b4;
 }
 .auth-card {
   background:var(--card);

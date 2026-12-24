@@ -1227,7 +1227,7 @@ def _deepest_fantasy(hd_ans: dict, cats: list):
                 + (f'<div class="df-leans">Leans toward · {leans}</div>' if leans else ""))
     st.html(f"""
 <style>
-.df-card {{ background:linear-gradient(160deg,#3a1730 0%,#221a27 100%); border:1px solid rgba(255,92,138,.5);
+.df-card {{ background:linear-gradient(160deg,#3a1730 0%,#12141c 100%); border:1px solid rgba(255,92,138,.5);
   border-radius:4px; padding:20px; margin-bottom:12px; }}
 .df-kicker {{ font-family:var(--font); font-size:12px; letter-spacing:normal; text-transform:none;
   color:var(--magenta); margin-bottom:8px; }}

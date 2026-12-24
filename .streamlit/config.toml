@@ -1,12 +1,12 @@
 [theme]
 base = "dark"
-primaryColor = "#ff6b57"
-backgroundColor = "#150f18"
-secondaryBackgroundColor = "#221a27"
-textColor = "#f8f0f3"
-borderColor = "#3a2e40"
+primaryColor = "#38e0ff"
+backgroundColor = "#070709"
+secondaryBackgroundColor = "#12141c"
+textColor = "#eef0f5"
+borderColor = "#262a36"
 showWidgetBorder = true
-linkColor = "#ff6b57"
+linkColor = "#38e0ff"
 linkUnderline = false
 baseRadius = "0.9rem"
 buttonRadius = "full"

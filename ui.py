@@ -260,12 +260,12 @@ button[role="tab"][aria-selected="true"] p { color:var(--ink) !important; }
 
 # Night lights per person: (background, silhouette, light 1, light 2)
 _TINTS = [
-    ("#43182b", "#1d0a16", "#ff7a5c", "#ffc163"),   # guava + gold
-    ("#152f45", "#081622", "#4fc3e8", "#ff8fa8"),   # harbour + pink
-    ("#3a1c55", "#170a26", "#c78bff", "#ff7ab0"),   # violet + rose
-    ("#4a2a12", "#1f0f05", "#ffb347", "#ff6b57"),   # rum + guava
-    ("#123c38", "#06191a", "#4fe0b8", "#ffd27a"),   # lagoon + gold
-    ("#4b1636", "#1f0717", "#ff5c9e", "#9a7bff"),   # hibiscus + violet
+    ("#101722", "#04070c", "#38e0ff", "#ff3d8b"),   # cyan + magenta
+    ("#1a1020", "#0a050e", "#a66bff", "#38e0ff"),   # violet + cyan
+    ("#1c0f17", "#0c0509", "#ff3d8b", "#a66bff"),   # magenta + violet
+    ("#0c1a1a", "#030d0d", "#2ff0d0", "#38e0ff"),   # aqua + cyan
+    ("#101522", "#04060c", "#5b8cff", "#ff3d8b"),   # blue + magenta
+    ("#1a111c", "#0a050b", "#c86bff", "#ff5ca0"),   # purple + pink
 ]
 
 

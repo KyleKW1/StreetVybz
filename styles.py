@@ -14,10 +14,10 @@ _BASE_CSS = """
 :root {
   /* Hidden: a warm night, not a black screen. Guava = the thing to press,
      gold = tonight, rose = the quiz and what you're into. */
-  --night:#150f18; --surface:#1b1420; --card:#221a27; --raised:#2f2435; --line:#3a2e40;
-  --ink:#f8f0f3; --smoke:#c2b2c4; --dim:#a08fa3;
-  --guava:#ff6b57; --guava-hi:#ff8472; --on-guava:#26090a;
-  --sodium:#ffc163; --on-gold:#2b1a02; --bulb:#ff5c8a; --rose-ink:#ff9dbb;
+  --night:#070709; --surface:#0e1016; --card:#12141c; --raised:#1b1e28; --line:#262a36;
+  --ink:#eef0f5; --smoke:#9aa3b4; --dim:#7e8596;
+  --guava:#38e0ff; --guava-hi:#6ae9ff; --on-guava:#042027;
+  --sodium:#ff3d8b; --on-gold:#2a0714; --bulb:#a66bff; --rose-ink:#c9a6ff;
   --font:'Rethink Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Old names, still used by inline styles across the pages */
