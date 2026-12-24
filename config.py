@@ -7,6 +7,12 @@ Uses Streamlit secrets — NEVER commit credentials!
 import streamlit as st
 
 # ── Database ──────────────────────────────────────────────────────────────────
+# DB_SSL = true turns on TLS (required by TiDB Cloud). DB_SSL_CA, optional, is the
+# CA certificate's path; with it the server's identity is checked, not just encrypted.
+def _db_ssl_on() -> bool:
+    return str(st.secrets.get("DB_SSL", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
 try:
     DB_CONFIG = {
         'host':               st.secrets["DB_HOST"],
@@ -14,14 +20,15 @@ try:
         'user':               st.secrets["DB_USER"],
         'password':           st.secrets["DB_PASSWORD"],
         'database':           st.secrets["DB_NAME"],
-        'ssl_disabled':       True,
+        'ssl_disabled':       not _db_ssl_on(),
+        'ssl_ca':             st.secrets.get("DB_SSL_CA") or None,
         'connection_timeout': 30,
         'autocommit':         False,
     }
 except Exception as e:
     DB_CONFIG = {
         'host': '', 'port': 3306, 'user': '', 'password': '', 'database': '',
-        'ssl_disabled': True, 'connection_timeout': 30, 'autocommit': False,
+        'ssl_disabled': True, 'ssl_ca': None, 'connection_timeout': 30, 'autocommit': False,
     }
 
 # ── Email ─────────────────────────────────────────────────────────────────────

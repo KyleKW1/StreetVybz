@@ -52,6 +52,7 @@ def _get_pool():
         connection_timeout=int(DB_CONFIG.get("connection_timeout", 5)),
         autocommit=False,
         ssl_disabled=bool(DB_CONFIG.get("ssl_disabled", True)),
+        **({"ssl_ca": DB_CONFIG["ssl_ca"]} if DB_CONFIG.get("ssl_ca") else {}),
     )
 
 

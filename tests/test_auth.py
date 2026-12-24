@@ -43,3 +43,10 @@ def test_validate_username_accepts(name):
 @pytest.mark.parametrize("name", ["ab", "x" * 33, "has space", "emoji😀"])
 def test_validate_username_rejects(name):
     assert not validate_username(name)
+
+
+def test_db_ssl_setting_parses_truthy_values(monkeypatch):
+    import config
+    for value, expected in [("true", True), ("1", True), ("YES", True), ("", False), ("false", False)]:
+        monkeypatch.setattr(config.st, "secrets", {"DB_SSL": value})
+        assert config._db_ssl_on() is expected, value
