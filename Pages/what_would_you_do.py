@@ -241,7 +241,9 @@ _SIGNAL_CATEGORY_MAP = {
     "dom_active":           ["Bondage", "Strap On", "Rough Sex"],
     "sub_active":           ["Bondage", "Rough Sex", "Deepthroat"],
     "taboo_arousal":        ["Fetish", "Cuckold", "Role Play"],
-    "exhib_active":         ["Public", "Webcam", "Striptease", "Voyeur"],
+    # D1 fix: exhib_active is "being watched" (exhibitionism). "Voyeur" is the
+    # watching side — the opposite — so it must not boost off this signal.
+    "exhib_active":         ["Public", "Webcam", "Striptease"],
     "secret_fantasy":       ["Fetish", "Role Play", "Cosplay", "Toys"],
     "group_sex":            ["Threesome", "Orgy", "Gangbang", "Party"],
     "taboo_fixation":       ["Fetish", "Feet"],
